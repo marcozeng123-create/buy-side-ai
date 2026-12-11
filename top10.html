@@ -1,0 +1,966 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>全球 Top 10 顶级买方 AI Agent 深度拆解 · 架构图逐家精讲</title>
+<style>
+  :root {
+    --paper: #f8f5ed;
+    --panel: #fcfaf4;
+    --ink: #233e50;
+    --orange: #a45531;
+    --gold: #c69b55;
+    --text: #383530;
+    --muted: #6d6456;
+    --line: #bfb7a5;
+    --line-soft: #ded8ca;
+    --tint: #f1ece0;
+    --serif: "Source Han Serif SC","Songti SC","SimSun",Georgia,serif;
+    --sans: "Microsoft YaHei","PingFang SC","Noto Sans SC",sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin:0; font-family:var(--sans); background:var(--paper); color:var(--text);
+    line-height:1.65;
+  }
+  .suite-nav {
+    background: var(--ink); color: var(--paper);
+    padding: 8px 24px; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px;
+    border-bottom: 2px solid var(--gold); font-size:12.5px;
+  }
+  .suite-nav .brand { font-family:var(--serif); font-weight:700; letter-spacing:0.03em; }
+  .suite-nav .tabs { display:flex; flex-wrap:wrap; gap:6px; }
+  .suite-nav a {
+    color:#d8e1e8; text-decoration:none; padding:4px 11px; border-radius:2px;
+    border:1px solid rgba(248,245,237,.22); transition:all .15s;
+  }
+  .suite-nav a:hover { background:rgba(248,245,237,.12); color:#fff; }
+  .suite-nav a.active { background:var(--paper); color:var(--ink); font-weight:700; border-color:var(--paper); }
+
+  .container { max-width: 1220px; margin: 0 auto; padding: 24px 24px 56px; }
+  header { border-bottom: 1px solid var(--line); padding-bottom: 16px; margin-bottom: 18px; }
+  .kicker { font-size:12px; color:var(--orange); font-weight:700; letter-spacing:0.06em; margin-bottom:5px; }
+  h1 { margin:0; font-family:var(--serif); font-size:29px; color:var(--ink); line-height:1.25; }
+  .lead { margin:8px 0 0; color:var(--muted); font-size:14px; max-width:920px; }
+
+  /* 3 Ultimate Conclusions Bar */
+  .concl-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin-bottom:20px; }
+  @media (max-width:860px) { .concl-grid { grid-template-columns:1fr; } }
+  .concl-card {
+    background:var(--panel); border:1px solid var(--line-soft); border-top:2.5px solid var(--ink);
+    padding:10px 14px; border-radius:3px; font-size:12.5px;
+  }
+  .concl-card.warm { border-top-color:var(--orange); }
+  .concl-card strong { display:block; font-family:var(--serif); font-size:14px; color:var(--ink); margin-bottom:3px; }
+  .concl-card.warm strong { color:#7a3b1f; }
+
+  /* 10-Firm Switcher (5x2 grid) */
+  .switcher-wrap {
+    display:grid; grid-template-columns:repeat(5,1fr); gap:8px; margin-bottom:18px;
+  }
+  @media (max-width:960px) { .switcher-wrap { grid-template-columns:repeat(2,1fr); } }
+  .firm-tab {
+    text-align:left; cursor:pointer; background:var(--panel);
+    border:1.5px solid var(--line); border-radius:4px; padding:9px 11px;
+    transition:all .15s; font-family:var(--sans);
+  }
+  .firm-tab:hover { border-color:var(--ink); background:#fffdf8; }
+  .firm-tab.active {
+    background:var(--ink); color:var(--paper); border-color:var(--ink);
+    box-shadow:0 3px 10px rgba(35,62,80,.18);
+  }
+  .ft-rank { font-size:10.5px; font-weight:700; color:var(--orange); letter-spacing:0.04em; }
+  .firm-tab.active .ft-rank { color:var(--gold); }
+  .ft-name { font-family:var(--serif); font-size:14.5px; font-weight:700; color:var(--ink); margin:2px 0; }
+  .firm-tab.active .ft-name { color:var(--paper); }
+  .ft-tag { font-size:11px; color:var(--muted); line-height:1.35; }
+  .firm-tab.active .ft-tag { color:#d2dde4; }
+
+  /* Main Stage */
+  .stage {
+    background:var(--panel); border:1px solid var(--line); border-radius:4px;
+    padding:20px 22px 22px; margin-bottom:20px;
+  }
+  .stage-head {
+    display:flex; flex-wrap:wrap; justify-content:space-between; align-items:flex-start; gap:14px;
+    padding-bottom:14px; margin-bottom:14px; border-bottom:1px solid var(--line-soft);
+  }
+  .stage-title-wrap h2 { margin:0; font-family:var(--serif); font-size:23px; color:var(--ink); }
+  .stage-sub { font-size:13px; color:var(--muted); margin-top:4px; }
+  .stage-kpis { display:flex; flex-wrap:wrap; gap:8px; }
+  .skpi {
+    background:var(--paper); border:1px solid var(--line-soft); border-top:2px solid var(--gold);
+    padding:6px 12px; border-radius:2px; text-align:center; min-width:116px;
+  }
+  .skpi .v { font-family:var(--serif); font-size:16px; font-weight:700; color:var(--ink); line-height:1.2; }
+  .skpi .l { font-size:11px; color:var(--muted); margin-top:2px; }
+
+  .one-line-verdict {
+    font-weight:700; color:#7a3b1f; background:#faf1ea; border:1px solid #e3cab9;
+    border-left:4px solid var(--orange); padding:9px 13px; border-radius:2px;
+    margin-bottom:14px; font-size:13.8px; line-height:1.55;
+  }
+
+  /* SVG Diagram Container */
+  .arch-wrap {
+    background:var(--paper); border:1px solid var(--line-soft); border-radius:3px;
+    padding:12px 14px 10px; margin-bottom:18px;
+  }
+  .arch-bar {
+    display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px;
+    font-size:12px; color:var(--muted); padding-bottom:8px; margin-bottom:8px;
+    border-bottom:1px dashed var(--line-soft);
+  }
+  .arch-legend { display:flex; flex-wrap:wrap; gap:16px; }
+  .sw { display:inline-block; width:10px; height:10px; margin-right:5px; vertical-align:middle; border-radius:1px; }
+  .arch-svg { width:100%; height:auto; display:block; }
+
+  /* Node states inside SVG */
+  .svg-node { transition:opacity .2s ease; }
+  .svg-node.dim { opacity:0.24; }
+  .svg-node.hit { opacity:1; }
+  .svg-node.core { opacity:1; }
+
+  /* Breakdown Cards */
+  .sec-label {
+    font-family:var(--serif); font-size:16.5px; font-weight:700; color:var(--ink);
+    margin:0 0 10px; display:flex; align-items:center; justify-content:space-between;
+  }
+  .sec-label span { font-family:var(--sans); font-size:12px; font-weight:600; color:var(--orange); }
+  .node-cards { display:grid; grid-template-columns:repeat(2,1fr); gap:12px; margin-bottom:16px; }
+  @media (max-width:860px) { .node-cards { grid-template-columns:1fr; } }
+  .ncard {
+    background:var(--paper); border:1px solid var(--line-soft); border-left:3.5px solid var(--ink);
+    padding:11px 14px; border-radius:2px; font-size:13px;
+  }
+  .ncard.core { border-left-color:var(--orange); background:#fbf7f2; }
+  .ncard-head { display:flex; align-items:center; gap:7px; margin-bottom:5px; }
+  .ncard-badge {
+    font-size:11px; font-weight:700; padding:1px 7px; border-radius:2px;
+    background:var(--ink); color:var(--paper);
+  }
+  .ncard.core .ncard-badge { background:var(--orange); }
+  .ncard-title { font-family:var(--serif); font-size:14.5px; font-weight:700; color:var(--ink); }
+  .ncard.core .ncard-title { color:#7a3b1f; }
+  .ncard-body { color:var(--text); line-height:1.6; }
+
+  /* Bottom 2-Col: Risk Boundary vs Copyable Takeaway */
+  .takeaway-grid { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+  @media (max-width:860px) { .takeaway-grid { grid-template-columns:1fr; } }
+  .tk-box {
+    border-radius:3px; padding:13px 15px; font-size:13px; line-height:1.65;
+  }
+  .tk-box.risk {
+    background:#fbf5f1; border:1px solid #e5cfc2; border-left:3.5px solid var(--orange); color:#5a2e19;
+  }
+  .tk-box.copy {
+    background:#eef3f6; border:1px solid #cad6df; border-left:3.5px solid var(--ink); color:var(--ink);
+  }
+  .tk-box strong { display:block; font-family:var(--serif); font-size:14.5px; margin-bottom:5px; }
+  .src-line {
+    margin-top:14px; padding-top:10px; border-top:1px dashed var(--line-soft);
+    display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px;
+    font-size:12px; color:var(--muted);
+  }
+  .nav-btns { display:flex; gap:8px; }
+  .nbtn {
+    border:1px solid var(--line); background:var(--paper); color:var(--ink);
+    padding:5px 12px; border-radius:3px; font-size:12px; font-weight:600; cursor:pointer;
+  }
+  .nbtn:hover { background:var(--tint); border-color:var(--ink); }
+</style>
+</head>
+<body>
+
+<nav class="suite-nav">
+  <div class="brand">二级市场买方 AI Agent 研究套件 · 2026-12-11</div>
+  <div class="tabs">
+    <a href="./index.html">① 123家架构图交互总览</a>
+    <a href="./study.html">② 8大赛道全谱系深度研究</a>
+    <a href="./top10.html" class="active">③ 全球Top10标杆深拆</a>
+  </div>
+</nav>
+
+<div class="container">
+  <header>
+    <div class="kicker">从 123 家全球买方中精选 · 10 种绝不重复的顶级范式（含正面标杆、反面警钟与中国本土实践）</div>
+    <h1>全球 Top 10 顶级买方 AI Agent 深度拆解</h1>
+    <p class="lead">点击下方任意一家机构（或按键盘 ← / → 方向键切换），原版《Agent · 大模型 · Harness》架构图会自动高亮它的真实打法重心，并在下方逐点精讲能直接带走的实战经验。</p>
+  </header>
+
+  <!-- 3 Ultimate Conclusions -->
+  <div class="concl-grid">
+    <div class="concl-card warm">
+      <strong>结论 1｜工具和模型已卷成水电，壁垒在规则与纠错</strong>
+      全行业 63% 在接工具、49% 在接资料，但仅 9% 写清显式工作规则、13% 跑通研究员复核纠错回写。
+    </div>
+    <div class="concl-card">
+      <strong>结论 2｜0 家主流自训基座模型，100% 锁死下单权</strong>
+      AI 真正拉开的不是“自动交易”，而是全市场覆盖面、论文/因子复现速度和反方挑刺深度。
+    </div>
+    <div class="concl-card">
+      <strong>结论 3｜个人与精品团队能抄走 80% 的威力</strong>
+      最值钱的三件事（写规则、建 Skill、用 5–10 道历史真题建纠错考场）不需要千万级 IT 预算。
+    </div>
+  </div>
+
+  <!-- 5-Firm Switcher -->
+  <div class="switcher-wrap" id="firm-switcher"></div>
+
+  <!-- Dynamic Main Stage -->
+  <section class="stage" id="stage">
+    <div class="stage-head">
+      <div class="stage-title-wrap">
+        <h2 id="f-name"></h2>
+        <div class="stage-sub" id="f-sub"></div>
+      </div>
+      <div class="stage-kpis" id="f-kpis"></div>
+    </div>
+
+    <div class="one-line-verdict" id="f-verdict"></div>
+
+    <!-- User's Original Architecture Diagram (Dynamic Highlight per Firm) -->
+    <div class="arch-wrap">
+      <div class="arch-bar">
+        <div class="arch-legend">
+          <span><i class="sw" style="background:#a45531"></i>砖红：该机构最核心的王牌突破点</span>
+          <span><i class="sw" style="background:#233e50"></i>深蓝：重点配套落地节点</span>
+          <span><i class="sw" style="background:#d6d0c4"></i>浅灰：非本案例主攻/未公开披露</span>
+        </div>
+        <span id="f-hit-count" style="font-weight:700;color:var(--ink);"></span>
+      </div>
+
+      <svg class="arch-svg" viewBox="0 0 1060 516" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="单机构架构图突破点高亮">
+        <defs>
+          <marker id="arr-ink" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+            <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#233e50"/>
+          </marker>
+          <marker id="arr-org" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+            <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#a45531"/>
+          </marker>
+        </defs>
+
+        <text x="230" y="42" text-anchor="middle" font-size="14" font-weight="700" fill="#a45531">投资人沉淀研究方法</text>
+        <text x="838" y="42" text-anchor="middle" font-size="14" font-weight="700" fill="#a45531">工程与数据团队维护工具</text>
+
+        <!-- ① 目标与边界 -->
+        <g class="svg-node" id="node-n1">
+          <rect class="n-rect" x="390" y="10" width="280" height="52" rx="3" fill="#fcfaf5" stroke="#bfb7a5" stroke-width="1.5"/>
+          <text class="n-title" x="404" y="31" font-size="13.5" font-weight="700" fill="#233e50">① 目标与边界</text>
+          <text class="n-kw" id="kw-n1" x="404" y="50" font-size="11.5" fill="#6d6456">任务目标与下单权限红线</text>
+        </g>
+
+        <line x1="530" y1="62" x2="530" y2="173" stroke="#233e50" stroke-width="1.4" marker-end="url(#arr-ink)"/>
+
+        <!-- ② Harness · 运行框架 -->
+        <g class="svg-node" id="node-n2">
+          <rect class="n-rect" x="82" y="80" width="896" height="254" rx="4" fill="#fcfaf5" stroke="#bfb7a5" stroke-width="1.5"/>
+          <text class="n-title" x="102" y="106" font-size="14.5" font-weight="700" fill="#233e50">② Harness · 运行框架</text>
+          <text class="n-kw" id="kw-n2" x="958" y="104" text-anchor="end" font-size="12" fill="#6d6456">组织上下文 · 管理权限与停止条件</text>
+        </g>
+
+        <!-- ③ AGENTS.md -->
+        <g class="svg-node" id="node-n3">
+          <rect class="n-rect" x="102" y="122" width="266" height="58" rx="3" fill="#fcfaf5" stroke="#bfb7a5" stroke-width="1.5"/>
+          <text class="n-title" x="114" y="144" font-size="13" font-weight="700" fill="#233e50">③ AGENTS.md · 工作规则</text>
+          <text class="n-kw" id="kw-n3" x="114" y="165" font-size="11.5" fill="#6d6456">全局规则与项目规则</text>
+        </g>
+
+        <!-- ④ Skill -->
+        <g class="svg-node" id="node-n4">
+          <rect class="n-rect" x="102" y="192" width="266" height="58" rx="3" fill="#fcfaf5" stroke="#bfb7a5" stroke-width="1.5"/>
+          <text class="n-title" x="114" y="214" font-size="13" font-weight="700" fill="#233e50">④ Skill · 可复用方法</text>
+          <text class="n-kw" id="kw-n4" x="114" y="235" font-size="11.5" fill="#6d6456">SKILL.md、脚本与模板</text>
+        </g>
+
+        <!-- ⑤ 投研知识与资料 -->
+        <g class="svg-node" id="node-n5">
+          <rect class="n-rect" x="102" y="262" width="266" height="58" rx="3" fill="#fcfaf5" stroke="#bfb7a5" stroke-width="1.5"/>
+          <text class="n-title" x="114" y="284" font-size="13" font-weight="700" fill="#233e50">⑤ 投研知识与资料</text>
+          <text class="n-kw" id="kw-n5" x="114" y="305" font-size="11.5" fill="#6d6456">研究框架与获准读取的原始资料</text>
+        </g>
+
+        <path d="M 368 151 Q 396 155 422 192" fill="none" stroke="#233e50" stroke-width="1.4" marker-end="url(#arr-ink)"/>
+        <line x1="368" y1="221" x2="421" y2="216" stroke="#233e50" stroke-width="1.4" marker-end="url(#arr-ink)"/>
+        <path d="M 368 291 Q 396 282 422 238" fill="none" stroke="#233e50" stroke-width="1.4" marker-end="url(#arr-ink)"/>
+
+        <!-- ⑦ 后训练调优 -->
+        <path d="M 552 175 L 552 142 L 580 142" fill="none" stroke="#a45531" stroke-width="1.4" stroke-dasharray="4 3" marker-end="url(#arr-org)"/>
+        <g class="svg-node" id="node-n7">
+          <rect class="n-rect" x="584" y="119" width="250" height="44" rx="3" fill="#fcfaf5" stroke="#bfb7a5" stroke-width="1.4" stroke-dasharray="4 2"/>
+          <text class="n-title" x="596" y="137" font-size="12.5" font-weight="700" fill="#233e50">⑦ 后训练调优 / 专有校准</text>
+          <text class="n-kw" id="kw-n7" x="596" y="155" font-size="11" fill="#6d6456">可通过后训练进一步调优</text>
+        </g>
+
+        <!-- ⑥ 大模型（大脑） -->
+        <g class="svg-node" id="node-n6">
+          <rect class="n-rect" x="425" y="176" width="210" height="78" rx="4" fill="#233e50" stroke="#233e50" stroke-width="1.5"/>
+          <text class="n-title-dark" x="530" y="206" text-anchor="middle" font-size="15.5" font-weight="700" fill="#f8f5ed">⑥ 大模型（大脑）</text>
+          <text class="n-kw-dark" id="kw-n6" x="530" y="232" text-anchor="middle" font-size="11.5" fill="#d5dce2">可切换兼容模型 · 多模型路由</text>
+        </g>
+
+        <line x1="635" y1="208" x2="720" y2="208" stroke="#233e50" stroke-width="1.6" marker-end="url(#arr-ink)"/>
+        <text x="678" y="201" text-anchor="middle" font-size="11.5" font-weight="700" fill="#233e50">调用</text>
+        <text x="678" y="224" text-anchor="middle" font-size="11" fill="#6d6456">可通过 MCP 接入</text>
+
+        <!-- ⑧ 工具与检查循环 -->
+        <g class="svg-node" id="node-n8">
+          <rect class="n-rect" x="724" y="170" width="234" height="86" rx="3" fill="#fcfaf5" stroke="#bfb7a5" stroke-width="1.5"/>
+          <text class="n-title" x="738" y="196" font-size="14.5" font-weight="700" fill="#233e50">⑧ 工具与检查循环</text>
+          <text class="n-kw" id="kw-n8" x="738" y="218" font-size="11.5" fill="#6d6456">检索、文件与代码执行</text>
+          <text class="n-kw2" id="kw2-n8" x="738" y="239" font-size="11" fill="#6d6456"></text>
+        </g>
+
+        <path d="M 841 256 L 841 296 L 568 296 L 568 258" fill="none" stroke="#233e50" stroke-width="1.5" marker-end="url(#arr-ink)"/>
+        <text x="705" y="290" text-anchor="middle" font-size="11.5" fill="#233e50">结果返回模型检查</text>
+
+        <line x1="530" y1="254" x2="530" y2="354" stroke="#233e50" stroke-width="1.6" marker-end="url(#arr-ink)"/>
+        <text x="518" y="346" text-anchor="end" font-size="11.5" fill="#6d6456">目标达成</text>
+
+        <!-- ⑨ 交付研究结果与证据 -->
+        <g class="svg-node" id="node-n9">
+          <rect class="n-rect" x="328" y="357" width="404" height="56" rx="3" fill="#fcfaf5" stroke="#bfb7a5" stroke-width="1.5"/>
+          <text class="n-title" x="344" y="380" font-size="14" font-weight="700" fill="#233e50">⑨ 交付研究结果与证据</text>
+          <text class="n-kw" id="kw-n9" x="344" y="401" font-size="11.5" fill="#6d6456">溯源引用 ＋ Agent 先进行一轮自主筛查</text>
+        </g>
+
+        <line x1="530" y1="413" x2="530" y2="436" stroke="#a45531" stroke-width="1.6" marker-end="url(#arr-org)"/>
+
+        <!-- ⑩ 研究员复核与纠错 -->
+        <g class="svg-node" id="node-n10">
+          <rect class="n-rect" x="288" y="439" width="484" height="62" rx="3" fill="#fcfaf5" stroke="#bfb7a5" stroke-width="1.5"/>
+          <text class="n-title" x="304" y="463" font-size="14.5" font-weight="700" fill="#233e50">⑩ 研究员复核与纠错（闭环回写）</text>
+          <text class="n-kw" id="kw-n10" x="304" y="485" font-size="11.5" fill="#6d6456">用历史任务重测，再更新左边规则、方法或右边工具</text>
+        </g>
+
+        <!-- Feedback return loops -->
+        <path d="M 288 470 L 42 470 L 42 151 L 98 151" fill="none" stroke="#a45531" stroke-width="1.6" marker-end="url(#arr-org)"/>
+        <line x1="42" y1="221" x2="98" y2="221" stroke="#a45531" stroke-width="1.6" marker-end="url(#arr-org)"/>
+        <line x1="42" y1="291" x2="98" y2="291" stroke="#a45531" stroke-width="1.6" marker-end="url(#arr-org)"/>
+        <path d="M 772 470 L 1018 470 L 1018 213 L 962 213" fill="none" stroke="#a45531" stroke-width="1.6" marker-end="url(#arr-org)"/>
+      </svg>
+    </div>
+
+    <div class="sec-label">
+      <div id="f-detail-heading">它在这张架构图上到底怎么打通的？</div>
+      <span>砖红框 = 王牌护城河 ｜ 深蓝框 = 关键底座</span>
+    </div>
+    <div class="node-cards" id="f-cards"></div>
+
+    <div class="takeaway-grid">
+      <div class="tk-box risk">
+        <strong>⚠️ 它刻意锁死的边界 / 避坑点</strong>
+        <div id="f-risk"></div>
+      </div>
+      <div class="tk-box copy">
+        <strong>🎯 你个人或小团队可以直接抄走什么</strong>
+        <div id="f-copy"></div>
+      </div>
+    </div>
+
+    <div class="src-line">
+      <div id="f-src"></div>
+      <div class="nav-btns">
+        <button class="nbtn" onclick="stepFirm(-1)">← 上一家</button>
+        <button class="nbtn" onclick="stepFirm(1)">下一家 →</button>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+const DEFAULT_KW = {
+  n1: "任务目标与下单权限红线",
+  n2: "组织上下文 · 管理权限与停止条件",
+  n3: "全局规则与项目规则",
+  n4: "SKILL.md、脚本与模板",
+  n5: "研究框架与获准读取的原始资料",
+  n6: "可切换兼容模型 · 多模型路由",
+  n7: "可通过后训练进一步调优",
+  n8: "检索、文件与代码执行",
+  n9: "溯源引用 ＋ Agent 先进行一轮自主筛查",
+  n10: "用历史任务重测，再更新规则、方法或工具"
+};
+
+const TOP10 = [
+  {
+    id: "bridgewater",
+    rank: "01 · 宏观全栈天花板",
+    shortName: "Bridgewater 桥水",
+    shortTag: "唯一打穿全栈：校准 ＋ Teach 回写",
+    name: "Bridgewater Associates（桥水 · AIA Labs）",
+    sub: "赛道：全球宏观对冲基金 ｜ 管理规模：~$100B+（其中 AI 主导策略实盘 ~$4.5B）",
+    kpis: [
+      { v: "$4.5B", l: "AIA 基金实盘规模" },
+      { v: "0.0522", l: "ForecastBench 持平人类顶尖" },
+      { v: "10x+", l: "OPD 垂直蒸馏降本" }
+    ],
+    verdict: "一句话定位：全行业唯一几乎把架构图 10 个节点全部打穿的买方——既有顶级的概率校准与垂直蒸馏，又做出了研究员点一下“Teach”就永久回写规则的进化闭环。",
+    coreNodes: ["n7", "n10"],
+    hitNodes: ["n1", "n2", "n5", "n7", "n8", "n10"],
+    nodeKw: {
+      n1: "独立设 AIA Labs 与实盘风控边界",
+      n2: "PAT 投研平台权限与沙盒编排",
+      n5: "40 年宏观因果体系结构化语义层",
+      n7: "Platt 概率校准 ＋ Qwen OPD 降本10x",
+      n8: "Agent 调用与人类一致的宏观工具栈",
+      n8b: "直接查宏观数据与情景模拟",
+      n10: "PAT「Teach」按钮：纠错永久回写"
+    },
+    cards: [
+      {
+        nid: "n10", core: true, title: "⑩ 研究员复核与纠错（王牌：PAT「Teach」闭环）",
+        body: "在内部投研助手 PAT 里直接做了「Teach」按钮：研究员只要纠正 AI 一次宏观逻辑或口径错误，系统就会把这条纠错永久写回共享记忆与规则层，避免下次犯同样的错。"
+      },
+      {
+        nid: "n7", core: true, title: "⑦ 后训练调优（王牌：概率校准 ＋ 垂直蒸馏）",
+        body: "用 Platt Scaling 修正大模型预测概率爱往 50% 坍缩的毛病，在 ForecastBench 上持平人类超级预测员（Brier 0.0522）；同时用 OPD 垂直蒸馏微调开源 Qwen，精度 >84% 且单任务成本比前沿 API 降 10 倍以上。"
+      },
+      {
+        nid: "n5", core: false, title: "⑤ 投研知识与资料（宏观因果知识库）",
+        body: "把桥水数十年沉淀的宏观因果框架与经济机器逻辑结构化成语义层，不靠裸 RAG 瞎拼新闻，而是让 Agent 在统一经济逻辑下查数推演。"
+      },
+      {
+        nid: "n1", core: false, title: "① 目标边界 ＋ ② Harness ＋ ⑧ 工具",
+        body: "专门划出 AIA Labs 跑约 $4.5B 实盘（风控与头寸上限由人类 CIO 委员会锁死）；并要求 Agent 在沙盒里调用和人类研究员完全同一套原生数据与回测工具。"
+      }
+    ],
+    risk: "AI 基金虽已跑 $4.5B 实盘，但核心风控上限、极端宏观政经尾部事件仍由人类投资委员会把关；底层微调需要极强的量化工程团队，中小机构切忌盲目照搬微调环节。",
+    copy: "直接抄它的「Teach 意识」——不用买昂贵系统，每次在对话里纠正 AI 一个投研口径或逻辑错误后，顺手让它把错因写进项目的 AGENTS.md，半年后就是你的个人版桥水 PAT。",
+    src: "一手信源：Bridgewater AIA Labs 公开论文（AIA Forecaster / OPD 蒸馏）、Bloomberg / FT 实盘披露（2025–2026）"
+  },
+  {
+    id: "nbim",
+    rank: "02 · 长线公募教科书",
+    shortName: "NBIM 挪威主权",
+    shortTag: "MCP 直连 Snowflake · 700人免SQL",
+    name: "NBIM（挪威央行投资管理公司 / 挪威主权基金）",
+    sub: "赛道：Long-Only / 主权财富基金 ｜ 管理规模：~$1.8T（全球最大主权基金）",
+    kpis: [
+      { v: "~700人", l: "全员免 SQL 查数" },
+      { v: "10亿/日", l: "生产级日均 Token" },
+      { v: "24h / 100%", l: "新增持仓 ESG 扫雷" }
+    ],
+    verdict: "一句话定位：全行业最透明、工程蓝图最硬的 Long-Only 标杆——把 MCP 接数仓、共享插件库和全持仓风控扫雷跑到了日均 10 亿 Token，同时 100% 锁死不自动下单。",
+    coreNodes: ["n5", "n8"],
+    hitNodes: ["n1", "n2", "n4", "n5", "n6", "n8"],
+    nodeKw: {
+      n1: "100% 零自动下单 · 24h ESG 扫雷",
+      n2: "企业级安全网关与日均 10亿 Token 治理",
+      n4: "跨团队共享 Skill / 标准化插件库",
+      n5: "Snowflake 核心数仓 ＋ 语义层",
+      n6: "不自训基座模型 · 灵活调用 Claude 等",
+      n8: "MCP 直连 Snowflake（700人免写SQL）",
+      n8b: "人均每周省时约 20%"
+    },
+    cards: [
+      {
+        nid: "n8", core: true, title: "⑧ 工具与检查循环（王牌：MCP 直连 Snowflake）",
+        body: "通过定制 API 与 MCP 协议把大模型安全接进内部 Snowflake 核心数据仓库，让约 700 名非工程背景的投研与运营员工彻底免写 SQL 直接查数、核数，人均每周省时约 20%。"
+      },
+      {
+        nid: "n5", core: true, title: "⑤ 投研知识与资料（结构化数仓 ＋ 多语种监控）",
+        body: "所有新增持仓在买入后 24 小时内自动触发多语种 AI 深度筛查，覆盖全球冷门语种新闻、诉讼与 ESG 争议，解决传统长线基金覆盖面太广、人眼盯不过来的痛点。"
+      },
+      {
+        nid: "n4", core: false, title: "④ Skill · 可复用方法（全公司共享插件库）",
+        body: "把各团队沉淀的财报速读、治理投票、ESG 扫描动作封装成标准可复用插件，避免每个研究员重复写 Prompt。"
+      },
+      {
+        nid: "n1", core: false, title: "① 边界 ＋ ⑥ 大模型（两条硬底线）",
+        body: "明确公开“绝不自己从头训大模型”（直接用 Claude 等顶级商业模型），且 100% 锁死 AI 只有研究与预警权、零自主下单权。"
+      }
+    ],
+    risk: "因为是长线主权基金，核心诉求是“全市场覆盖＋防踩雷＋降本提效”，并不追求短线交易 Alpha；同时在数据出境与合规审计上投入了大量中台安全工程。",
+    copy: "抄它的“MCP / 固定脚本查数 ＋ 共享 Skill”思路：别让 AI 每次瞎猜列名或手抄数字，把你高频查的数据（财报、行业表）封装成固定只读工具，把高频分析动作沉淀成可复用模板。",
+    src: "一手信源：NBIM 官网技术披露、Anthropic 企业案例、CEO Nicolai Tangen 公开访谈（2025–2026）"
+  },
+  {
+    id: "blackrock",
+    rank: "03 · 联邦插件生态",
+    shortName: "BlackRock 贝莱德",
+    shortTag: "50–60团队插件注册中心 ＋ 每日回归",
+    name: "BlackRock（贝莱德 · Aladdin Copilot）",
+    sub: "赛道：Long-Only / 全球最大资管平台 ｜ 管理规模：~$11T+",
+    kpis: [
+      { v: "50–60团队", l: "联邦插件注册中心" },
+      { v: "每日 CI/CD", l: "自动回归评测防退化" },
+      { v: "0 自训", l: "全部路由顶级商业模型" }
+    ],
+    verdict: "一句话定位：超大型资管机构“如何防止几十个团队各自造轮子”的教科书——50–60 个业务团队把自己的能力注册成标准插件，由中央总控按意图路由，并每天跑自动回归测试。",
+    coreNodes: ["n4", "n10"],
+    hitNodes: ["n1", "n2", "n4", "n5", "n6", "n8", "n10"],
+    nodeKw: {
+      n1: "严守风控与客户合规 · 零自动下单",
+      n2: "Aladdin 中央 Supervisor 统一编排",
+      n4: "50–60 团队联邦 Plugin Registry",
+      n5: "Aladdin 全资产组合与风控数据底座",
+      n6: "多模型路由 · 不自训基座大模型",
+      n8: "标准化内部 API 工具调用",
+      n8b: "跨权益/固收/风控统一取数",
+      n10: "EDD 每日 CI/CD 自动回归测试"
+    },
+    cards: [
+      {
+        nid: "n4", core: true, title: "④ Skill · 可复用方法（王牌：50–60 团队插件注册中心）",
+        body: "没有做一个大而空的万能聊天框，而是建了联邦式 Plugin Registry：让权益、固收、风控、运营等 50–60 个领域团队各自把专长 API 注册成标准插件，中央 Supervisor 按用户意图动态调用。"
+      },
+      {
+        nid: "n10", core: true, title: "⑩ 研究员复核与纠错（王牌：EDD 每日回归测试）",
+        body: "把软件工程的 CI/CD 搬进投研 AI——Aladdin Copilot 每天自动运行 Prompt 与工具选择回归评测集（Evaluation-Driven Development），防止改了一个功能把旧功能改坏。"
+      },
+      {
+        nid: "n2", core: false, title: "② Harness ＋ ⑤ 资料（Aladdin 统一底座）",
+        body: "所有 Agent 运行在既有 Aladdin 权限体系与组合风险数据底座之上，客户级权限隔离天然继承，不另起炉灶。"
+      },
+      {
+        nid: "n1", core: false, title: "① 边界 ＋ ⑥ 大模型（平台化思路）",
+        body: "坚持不自训通用大模型，专注把阿拉丁的数据与风控工具封装成可插拔的 Agent 能力，服务全球机构客户。"
+      }
+    ],
+    risk: "超大型组织的插件治理极度依赖统一的接口标准和每日回归测试；如果没有严格的版本验收，插件一多就会出现“意图路由错乱”和口径漂移。",
+    copy: "哪怕只有 3–5 人的小团队，也可以抄它的“分工注册 Skill”思路：每人把最拿手的一两个分析动作写成标准 SKILL.md 放进共享目录，大家互用，不再各自重复造轮子。",
+    src: "一手信源：BlackRock 投资者日披露、Aladdin 工程技术分享、Microsoft / NVIDIA 联合案例（2025–2026）"
+  },
+  {
+    id: "balyasny",
+    rank: "04 · Pod Shop 考场标杆",
+    shortName: "Balyasny",
+    shortTag: "97%采用率 · 数千真题 Eval 考场",
+    name: "Balyasny Asset Management（BAMAgent）",
+    sub: "赛道：多策略对冲基金（Pod Shop） ｜ 管理规模：~$25B+",
+    kpis: [
+      { v: "97%", l: "员工生产采用率" },
+      { v: "12+ 维度", l: "数千真题 Eval 考场" },
+      { v: "ICML 2026", l: "12-Agent 论文录用" }
+    ],
+    verdict: "一句话定位：多策略对冲基金里把“中台 Harness 底座”和“历史真题 Eval 考场”做到极致的标杆——任何新模型上线不靠体感，必须考过数千道金融真题才放行。",
+    coreNodes: ["n2", "n10"],
+    hitNodes: ["n2", "n6", "n8", "n9", "n10"],
+    nodeKw: {
+      n2: "BAMAgent 公司级多模型隔离底座",
+      n6: "多模型动态路由（不绑定单一家）",
+      n8: "代码沙盒 ＋ 内部数据安全调用",
+      n8b: "支持 12-Agent 协同并购研究",
+      n9: "交付前多维质量自检",
+      n10: "数千历史真题 · 12+ 维度 Eval 考场"
+    },
+    cards: [
+      {
+        nid: "n10", core: true, title: "⑩ 研究员复核与纠错（王牌：数千真题 Eval 考场）",
+        body: "自建覆盖 12+ 个金融维度的历史真题考场（数千道带标准答案的真实研究任务）。任何新模型或 Prompt 改版上线前必须先考试——例如某版 Claude 通过率从 86.1% 升到 89.4% 才获准切入生产，彻底告别“凭体感觉得变聪明了”。"
+      },
+      {
+        nid: "n2", core: true, title: "② Harness · 运行框架（王牌：BAMAgent 平台）",
+        body: "中台统一维护沙盒、权限隔离、工具编排与审计日志，在多策略团队里做到 97% 员工采用率；既让全公司共享最强底座，又守住不同 Pod 之间的策略防火墙。"
+      },
+      {
+        nid: "n6", core: false, title: "⑥ 大模型（多模型路由架构）",
+        body: "把底层大模型当成可随时插拔的引擎，不同研究子任务路由给性价比和推理最匹配的模型，防止被单一厂商卡脖子。"
+      },
+      {
+        nid: "n8", core: false, title: "⑧ 工具 ＋ ⑨ 交付（12-Agent 协同研究）",
+        body: "其 12-Agent 协同研究框架（覆盖并购/深度基本面拆解与交叉验证）获 ICML 2026 录用，用多角色分工提升复杂投研交付的完整度。"
+      }
+    ],
+    risk: "Pod Shop 最怕跨团队 IP 泄密（同期 Point72/Cubist 已爆发编程 Agent 跨库“语义蒸馏”诉讼），因此中台必须把权限隔离做在数据库和工具层，绝不能只靠 Prompt 叮嘱。",
+    copy: "直接抄它的「个人 Eval 考场」：从你过去半年亲自做过的经典研究里挑出 5–10 道带标准答案的真题；以后换新模型或改工作流，先跑这几道题打分，10 分钟看出真进步还是假升级。",
+    src: "一手信源：Balyasny 技术团队公开分享、Anthropic 案例、ICML 2026 录用论文、Business Insider（2025–2026）"
+  },
+  {
+    id: "citadel",
+    rank: "05 · 量化与投研提效",
+    shortName: "Citadel 城堡",
+    shortTag: "6–8周压至2–3小时 · AI研究分身",
+    name: "Citadel（城堡投资）",
+    sub: "赛道：多策略对冲基金（股票 / 量化 / 宏观） ｜ 管理规模：~$65B+",
+    kpis: [
+      { v: "6–8周→2–3h", l: "量化论文复现与测试" },
+      { v: "强沙盒", l: "容器化严格权限隔离" },
+      { v: "100%人控", l: "资本配置严锁在人类" }
+    ],
+    verdict: "一句话定位：全华尔街最具冲击力的提效实证——把硕博级量化论文复现与样本外测试从 6–8 周压到 2–3 小时，同时给基本面团队配 AI 分身做假设压力测试。",
+    coreNodes: ["n8", "n9"],
+    hitNodes: ["n2", "n8", "n9"],
+    nodeKw: {
+      n2: "强容器化沙盒与严格合规审计",
+      n8: "6–8周量化论文复现压至 2–3小时",
+      n8b: "自主写代码跑数与样本外回测",
+      n9: "AI 分身做业绩预测与假设压力测试"
+    },
+    cards: [
+      {
+        nid: "n8", core: true, title: "⑧ 工具与检查循环（王牌：6–8 周 → 2–3 小时）",
+        body: "Ken Griffin 公开披露：内部 AI Research Agent 能够自主读懂硕博级量化论文、编写回测代码、自动排查报错并跑完样本外检验，将原本需要 6–8 周的工作压至 2–3 小时。"
+      },
+      {
+        nid: "n9", core: true, title: "⑨ 交付与自主筛查（王牌：基本面 AI 研究分身）",
+        body: "基本面股票团队部署 AI“研究分身”，在分析师交出结论前自动跑同类公司数据核查、财报口径对照与核心假设压力测试，大幅减少低级漏算。"
+      },
+      {
+        nid: "n2", core: false, title: "② Harness · 运行框架（强隔离沙盒）",
+        body: "所有代码执行与数据查询全部锁在受控容器沙盒内，叠加 Pod 级信号隔离，防止不同团队之间的核心 Alpha 泄露。"
+      }
+    ],
+    risk: "Ken Griffin 明确强调“资本配置权严锁在人类手中”，且 2026.08 城堡与 Point72 等华尔街巨头遭遇高管声音克隆（AI Vishing）协同钓鱼攻击，提醒所有机构必须同步加固带外多因素安全验证。",
+    copy: "抄它的“确定性代码沙盒＋假设压力测试”：凡是算财务拆分、同比增速、同行对比或因子回测，全让 Agent 写 Python 跑数自检；交结论前强制让 AI 充当“压力测试员”专打你的核心假设。",
+    src: "一手信源：Ken Griffin 公开演讲、代理 CIO Andrew Janian 访谈、Hedgeweek / Business Insider（2025–2026）"
+  },
+  {
+    id: "point72",
+    rank: "06 · 安全防泄密警钟",
+    shortName: "Point72 / Cubist",
+    shortTag: "4,117次查询诉讼 · Prompt级审计",
+    name: "Point72 / Cubist Systematic（安全防泄密标志性案例）",
+    sub: "赛道：多策略对冲基金（Pod Shop ＋ 量化） ｜ 管理规模：~$35B+",
+    kpis: [
+      { v: "4,117次", l: "4个月跨库查询（诉状指控）" },
+      { v: "14 个团队", l: "涉案跨库语义蒸馏范围" },
+      { v: ">$3,000万", l: "涉案递延奖金争议" }
+    ],
+    verdict: "一句话定位：2026 年底震动全华尔街的反面安全警钟——买方泄密已从“U 盘拷源码”升级为“用编程 Agent 跨库把核心模型总结成 Markdown 带走”，逼出 Prompt 级全量审计新时代。",
+    coreNodes: ["n2", "n8"],
+    hitNodes: ["n2", "n5", "n7", "n8"],
+    nodeKw: {
+      n2: "倒逼上线 Prompt 级遥测与 ACL 隔离",
+      n5: "14 个量化团队私有模型库权限边界",
+      n7: "量化研究专有模型与信号体系",
+      n8: "Claude Code / Codex 跨库高频调用",
+      n8b: "4个月 4,117次查询引发 IP 诉讼"
+    },
+    cards: [
+      {
+        nid: "n2", core: true, title: "② Harness · 运行框架（王牌教训：权限必须锁死在工具与库层）",
+        body: "2026.11 Cubist v. Xin Jin 诉状指控前首席研究员 4 个月内用编程 Agent 跨 14 个团队库将私有模型“语义蒸馏”成 Markdown 文档（被告否认并称属正常监控）。事件证明：只要工具层没做硬隔离，光靠人工保密协议挡不住 Agent 级高速汇总。"
+      },
+      {
+        nid: "n8", core: true, title: "⑧ 工具与检查循环（高自由度编码 Agent 的双刃剑）",
+        body: "Claude Code / Codex 极大提升了量化与研究效率，但也成了“合法泄密放大器”——同期高盛直接收回非工程交易员与银行家的无限制 Claude Code 权限，只保留给专业工程师。"
+      },
+      {
+        nid: "n5", core: false, title: "⑤ 资料 ＋ ⑦ 专有模型（核心资产保护）",
+        body: "买方最值钱的不是公开财报，而是各 Pod 独有的因子库、私有模型和研究笔记；一旦允许单账号跨库读取，AI 几小时就能提炼出核心方法论。"
+      }
+    ],
+    risk: "这是全行业最真实的合规与 IP 雷区：不仅要防文件下载，更要对“异常高频查询＋长摘要输出＋跨目录访问”做实时遥测告警（SEC Rule 204-2 亦要求留存 5 年底稿）。",
+    copy: "哪怕是个人或小团队，也要立刻做两件事：① 公开研报与私密持仓/核心模型分目录物理隔离；② 给外部工具最小只读权限，脱敏后再做跨模型讨论。",
+    src: "一手信源：Point72 / Cubist v. Xin Jin 公开法院诉状（2026.11）、Bloomberg / Business Insider 报道（2026）"
+  },
+  {
+    id: "mangroup",
+    rank: "07 · 纯量化 ＋ 防盲信",
+    shortName: "Man Group 英仕曼",
+    shortTag: "AlphaGPT 挖因子 · 警示认知投降",
+    name: "Man Group / Man AHL（英仕曼集团）",
+    sub: "赛道：全球最大上市对冲基金 / 纯量化与 CTA ｜ 管理规模：~$175B+",
+    kpis: [
+      { v: "AlphaGPT", l: "自动化因子研究助手" },
+      { v: "多路采样", l: "反向利用随机性验伪" },
+      { v: "认知投降", l: "CIO 公开警示人类盲信" }
+    ],
+    verdict: "一句话定位：纯量化巨头里最清醒的标杆——一边用 AlphaGPT 批量生成与回测因子，一边由 CIO Greg Bond 公开敲响“防人类认知投降（Cognitive Surrender）”警钟。",
+    coreNodes: ["n4", "n8", "n9"],
+    hitNodes: ["n3", "n4", "n8", "n9", "n10"],
+    nodeKw: {
+      n3: "严格量化研究规范与反过拟合约束",
+      n4: "AlphaGPT 标准化因子研发 Skill",
+      n8: "自动写代码、跑回测与统计检验",
+      n8b: "大幅压缩量化研究试错周期",
+      n9: "AlphaTrend 多路并行采样交叉验伪",
+      n10: "研究员复核防过拟合与样本外跟踪"
+    },
+    cards: [
+      {
+        nid: "n4", core: true, title: "④ Skill ＋ ⑧ 工具（王牌：AlphaGPT 因子挖掘流水线）",
+        body: "把量化研究员“提想法 → 写特征代码 → 跑回测 → 看衰减”的完整链条封装成 AlphaGPT，批量生成并筛选候选因子，把人类研究员从重复码代码解放出来做高阶假设设计。"
+      },
+      {
+        nid: "n9", core: true, title: "⑨ 交付与自主筛查（王牌：多路并行采样验伪）",
+        body: "Man AHL AlphaTrend 巧妙反向利用大模型的随机性：对同一金融判断跑多路独立采样，如果多次输出结论自相矛盾或方差过大，自动拦截降权，大幅降低单次幻觉误导。"
+      },
+      {
+        nid: "n3", core: false, title: "③ 规则 ＋ ⑩ 复核（CIO 警示：防认知投降）",
+        body: "CIO Greg Bond 结合沃顿商学院 2026 实证公开警示：一旦研究员滑向“自动驾驶”盲信错误 AI 输出，准确率会暴跌而主观自信度反升——必须保留强人类怀疑与复核机制。"
+      }
+    ],
+    risk: "量化领域最大的陷阱是“AI 几分钟就能过拟合出 100 个看起来夏普很高的假因子”；如果没有严格的样本外检验和人类逻辑把关，自动化反而会加速亏钱。",
+    copy: "抄它的两个极简神技：① 重要投研判断不要只问一次，换角度或换模型跑 2–3 次看结论是否稳定（多路验伪）；② 永远先看 AI 的反对理由，防自己产生“认知投降”。",
+    src: "一手信源：Man Institute 公开研究、CIO Greg Bond 2026 演讲、Man AHL AlphaGPT / AlphaTrend 公开资料（2024–2026）"
+  },
+  {
+    id: "poesis",
+    rank: "08 · 小团队最该抄",
+    shortName: "Poesis 原生AI",
+    shortTag: "AGENTS.md规则 ＋ 人类签字拿LP钱",
+    name: "Poesis Capital（AI Clarity 平台）",
+    sub: "赛道：原生 AI 买方新基金（老牌合伙人派） ｜ 定位：纯 Agent 驱动深度基本面",
+    kpis: [
+      { v: "AGENTS.md", l: "显式规则驱动全流程" },
+      { v: "逐笔签字", l: "拿机构 LP 资金的底线" },
+      { v: "小团队", l: "无需百人工程中台" }
+    ],
+    verdict: "一句话定位：没有百人工程团队也能打出顶级水准的范式——把护城河全押在左半边显式规则（AGENTS.md）、可复用方法（Skill）与每次复盘回写上，同时锁死“人类逐笔签字”以赢得机构 LP 信任。",
+    coreNodes: ["n3", "n4", "n10"],
+    hitNodes: ["n1", "n3", "n4", "n5", "n9", "n10"],
+    nodeKw: {
+      n1: "主动锁死“人类逐笔签字”拿 LP 钱",
+      n3: "把投研纪律写死在 AGENTS.md",
+      n4: "财报/纪要/同行拆解标准 Skill",
+      n5: "垂直深耕私有投研知识库",
+      n9: "交付前多空对抗拷问 ＋ 强制溯源",
+      n10: "合伙人逐笔复核并回写规则迭代"
+    },
+    cards: [
+      {
+        nid: "n3", core: true, title: "③ AGENTS.md · 工作规则（王牌：显式投研纪律）",
+        body: "全行业只有 11 家把工作规则写到这一步——把投资合伙人的研究方法、禁止事项、反方挑刺要求全部写成显式规则约束 Agent，而不是靠临时聊天碰运气。"
+      },
+      {
+        nid: "n4", core: true, title: "④ Skill · 可复用方法（轻量化工业流）",
+        body: "不自己养几十人写底层框架，而是把高频基本面动作（财报拆解、管理层口径核对、竞争格局扫描）封装成标准 Skill 模板，让极小团队具备大基金的覆盖深度。"
+      },
+      {
+        nid: "n10", core: true, title: "⑩ 研究员复核与纠错（合伙人闭环回写）",
+        body: "每份研究报告由合伙人亲自复核打分，一旦发现 Agent 漏掉关键风险或口径偏差，直接回写更新左侧规则与 Skill，让系统越跑越贴近合伙人的真实投资审美。"
+      },
+      {
+        nid: "n1", core: false, title: "① 目标与边界 ＋ ⑨ 交付（与科技派的鲜明对照）",
+        body: "与科技出身的 Abundance（自有资金全自动下单）不同，买方老兵创立的 Poesis 主动锁死“人类逐笔签字”，用清晰的风控边界和强制出处溯源赢得外部机构 LP 的合规信任。"
+      }
+    ],
+    risk: "小团队的核心风险不是算力不够，而是规则写太散、执行不坚持，或合伙人滑向“认知投降”不再认真挑刺；一旦失去人的独立判断，小基金很快会沦为普通套壳。",
+    copy: "这 10 家里面最适合你明天就开始抄的模板：用 1 页 AGENTS.md 写死你的 5 条投研纪律 ＋ 挑 3 个每周重复的动作做成 Skill ＋ 每次改错顺手回写一条规则，0 百万美元预算也能立刻跑出复利。",
+    src: "一手信源：Poesis Capital / AI Clarity 公开披露、原生 AI 基金行业调研交叉核验（2025–2026）"
+  },
+  {
+    id: "abundance",
+    rank: "09 · 全自动极端实验",
+    shortName: "Abundance 原生AI",
+    shortTag: "$100M 科技派 · 无人在环全自动下单",
+    name: "Abundance（科技派原生 AI 基金 · 对比 Poesis）",
+    sub: "赛道：原生 AI 新基金（硅谷科技派） ｜ 规模/定位：~$100M 级早期/自有资金实验",
+    kpis: [
+      { v: "$100M", l: "原生 AI 基金规模" },
+      { v: "全自动", l: "无人在环端到端执行" },
+      { v: "强对照", l: "与 Poesis 形成路线分裂" }
+    ],
+    verdict: "一句话定位：原生 AI 阵营里最激进的“科技派”代表——敢在自有/早期资金上打通“Agent 自己研究 → 自己做决策 → 自己下单执行”的无人在环全自动闭环，与 Poesis 形成鲜明对照。",
+    coreNodes: ["n1", "n6", "n9"],
+    hitNodes: ["n1", "n2", "n6", "n8", "n9"],
+    nodeKw: {
+      n1: "敢授全自动下单权（自有/早期资金）",
+      n2: "端到端自动化执行与熔断风控",
+      n6: "多 Agent 协同决策大脑",
+      n8: "直连行情/新闻/券商交易接口",
+      n8b: "研究到执行无缝闭环",
+      n9: "交付即执行：自主生成仓位并下单"
+    },
+    cards: [
+      {
+        nid: "n1", core: true, title: "① 目标与边界（王牌差异：打破“禁止自动下单”红线）",
+        body: "全行业 123 家买方里，绝大多数机构 100% 锁死下单权；唯有 Abundance、Standard Signal（YC S26）等硅谷科技派，在自有/早期资金上真正跑通“无人在环（Human-out-of-the-loop）”全自动交易。"
+      },
+      {
+        nid: "n6", core: true, title: "⑥ 大模型 ＋ ⑨ 交付即执行（端到端 Agent 闭环）",
+        body: "不再把人类研究员放在中间环节做二次加工，而是由多 Agent 协同完成信息抓取、逻辑研判、仓位生成与自动执行，人主要退居幕后盯系统监控与风控熔断。"
+      },
+      {
+        nid: "n2", core: false, title: "② Harness ＋ ⑧ 工具（强熔断保护）",
+        body: "全自动下单的前提是极其严格的硬风控阈值（单笔上限、日内最大回撤、异常波动一键熔断），否则一次模型幻觉就能在几分钟内造成不可逆亏损。"
+      }
+    ],
+    risk: "外部机构 LP 与美/港/英监管（SEC / SFC / FCA SM&CR）对“无人在环全自动下单”极度警惕——这也是为什么科技派目前主要停留在自有/早期资金，很难直接拿万亿级传统养老金的钱。",
+    copy: "如果你要做全自动交易实验，务必学它的“资金隔离＋先跑模拟盘”原则：永远先用极小自有资金或模拟盘验证完整周期，绝不把主力资金直接交给无人看管的 Agent。",
+    src: "一手信源：Abundance / Standard Signal（YC S26）公开披露、原生 AI 基金行业跟踪（2025–2026）"
+  },
+  {
+    id: "efund",
+    rank: "10 · 中国本土公募范式",
+    shortName: "易方达 EFundGPT",
+    shortTag: "私有化大模型 ＋ 严合规投研工作流",
+    name: "易方达基金（EFundGPT · 代表国内头部公募）",
+    sub: "赛道：中国本土 Long-Only 头部公募 ｜ 管理规模：人民币 2 万亿级（对照华夏/广发/南方等）",
+    kpis: [
+      { v: "私有化", l: "开源模型内网本地部署" },
+      { v: "严合规", l: "数据不出内网 ＋ 全留痕" },
+      { v: "双线落地", l: "权益财报 ＋ 固收信用分析" }
+    ],
+    verdict: "一句话定位：中国本土头部公募最务实的落地范式——在强监管与数据不出境约束下，通过“开源大模型私有化部署 ＋ 内部投研知识库 RAG ＋ 权益/固收信用工作流”实现全员安全提效。",
+    coreNodes: ["n2", "n5", "n8"],
+    hitNodes: ["n1", "n2", "n4", "n5", "n8", "n9"],
+    nodeKw: {
+      n1: "强合规边界 · 严禁自动下单与越权",
+      n2: "私有化内网沙盒 ＋ 合规审计留痕",
+      n4: "财报速读 / 固收信用评级模板 Skill",
+      n5: "内部研报库 / 公告 / 债券募集书 RAG",
+      n8: "对接 Wind/内部数据与文档解析工具",
+      n8b: "自动化提取财务与信用条款",
+      n9: "强制原文出处对照 ＋ 合规复核"
+    },
+    cards: [
+      {
+        nid: "n2", core: true, title: "② Harness · 运行框架（王牌：内网私有化 ＋ 强合规隔离）",
+        body: "与海外直接调用公有云 API 不同，易方达（及华夏、广发、南方、富国等头部公募）优先采用国产/开源大模型内网私有化部署，确保内部研报、未公开调研纪要与持仓数据 100% 不出内网。"
+      },
+      {
+        nid: "n5", core: true, title: "⑤ 投研知识与资料（中文财报 ＋ 固收债券募集书深挖）",
+        body: "针对国内 A 股公告、券商研报和动辄数百页的信用债募集说明书，构建结构化知识库与高精度中文 RAG，大幅缩短研究员查历史公告和扒信用条款的时间。"
+      },
+      {
+        nid: "n8", core: true, title: "⑧ 工具 ＋ ④ Skill（权益与固收双线工作流）",
+        body: "在内部平台封装财报拆解、同行对比、债券发行人风险扫雷、舆情监控等标准工作流，让非技术背景的权益与固收研究员开箱即用。"
+      },
+      {
+        nid: "n1", core: false, title: "① 边界 ＋ ⑨ 交付（严守公募信义底线）",
+        body: "与全球 Long-Only 保持高度一致：AI 定位为“投研超级助理＋风控预警器”，强调原文溯源与人工复核，不触碰自动下单红线。"
+      }
+    ],
+    risk: "私有化小尺寸模型在极端复杂推理上仍略逊于云端最前沿闭源旗舰模型，因此国内机构的核心课题是“用更好的工作流拆分、规则约束和高质量知识库，弥补单模型推理差距”。",
+    copy: "如果你在国内做投研或有数据保密要求，直接抄它的分层策略：公开资料/宏观逻辑用最强前沿模型做深度推演，涉密内部数据留在本地沙盒与私有化脚本处理，两套轨道严格隔离。",
+    src: "一手信源：易方达 EFundGPT 及国内头部公募（华夏/广发/南方/富国）公开技术发布与行业报道（2024–2026）"
+  }
+];
+
+let currentIdx = 0;
+
+function renderSwitcher() {
+  const wrap = document.getElementById("firm-switcher");
+  wrap.innerHTML = TOP10.map((f, i) => `
+    <button class="firm-tab ${i === currentIdx ? "active" : ""}" onclick="selectFirm(${i})">
+      <div class="ft-rank">${f.rank}</div>
+      <div class="ft-name">${f.shortName}</div>
+      <div class="ft-tag">${f.shortTag}</div>
+    </button>
+  `).join("");
+}
+
+function updateSvg(f) {
+  const allNodes = ["n1","n2","n3","n4","n5","n6","n7","n8","n9","n10"];
+  allNodes.forEach(nid => {
+    const g = document.getElementById("node-" + nid);
+    if (!g) return;
+    const isCore = f.coreNodes.includes(nid);
+    const isHit = f.hitNodes.includes(nid);
+    const rect = g.querySelector(".n-rect");
+    const title = g.querySelector(".n-title");
+    const kw = document.getElementById("kw-" + nid);
+
+    g.classList.remove("core", "hit", "dim");
+
+    if (nid === "n6") {
+      // Dark brain box
+      if (isCore) {
+        g.classList.add("core");
+        rect.setAttribute("fill", "#a45531");
+        rect.setAttribute("stroke", "#7a3b1f");
+        rect.setAttribute("stroke-width", "2.4");
+      } else if (isHit) {
+        g.classList.add("hit");
+        rect.setAttribute("fill", "#233e50");
+        rect.setAttribute("stroke", "#c69b55");
+        rect.setAttribute("stroke-width", "2.2");
+      } else {
+        g.classList.add("dim");
+        rect.setAttribute("fill", "#233e50");
+        rect.setAttribute("stroke", "#233e50");
+        rect.setAttribute("stroke-width", "1.4");
+      }
+      if (kw) kw.textContent = (f.nodeKw && f.nodeKw[nid]) ? f.nodeKw[nid] : DEFAULT_KW[nid];
+      return;
+    }
+
+    if (isCore) {
+      g.classList.add("core");
+      rect.setAttribute("fill", "#faefe9");
+      rect.setAttribute("stroke", "#a45531");
+      rect.setAttribute("stroke-width", "2.4");
+      if (title) title.setAttribute("fill", "#7a3b1f");
+      if (kw) {
+        kw.textContent = (f.nodeKw && f.nodeKw[nid]) ? f.nodeKw[nid] : DEFAULT_KW[nid];
+        kw.setAttribute("fill", "#8c4220");
+        kw.setAttribute("font-weight", "700");
+      }
+    } else if (isHit) {
+      g.classList.add("hit");
+      rect.setAttribute("fill", nid === "n2" ? "#f9f6ee" : "#eaf0f4");
+      rect.setAttribute("stroke", "#233e50");
+      rect.setAttribute("stroke-width", "1.9");
+      if (title) title.setAttribute("fill", "#233e50");
+      if (kw) {
+        kw.textContent = (f.nodeKw && f.nodeKw[nid]) ? f.nodeKw[nid] : DEFAULT_KW[nid];
+        kw.setAttribute("fill", "#2d4c61");
+        kw.setAttribute("font-weight", "600");
+      }
+    } else {
+      g.classList.add("dim");
+      rect.setAttribute("fill", "#fcfaf5");
+      rect.setAttribute("stroke", "#bfb7a5");
+      rect.setAttribute("stroke-width", "1.3");
+      if (title) title.setAttribute("fill", "#6d6456");
+      if (kw) {
+        kw.textContent = DEFAULT_KW[nid];
+        kw.setAttribute("fill", "#8a8275");
+        kw.setAttribute("font-weight", "400");
+      }
+    }
+
+    if (nid === "n8") {
+      const kw2 = document.getElementById("kw2-n8");
+      if (kw2) {
+        kw2.textContent = (f.nodeKw && f.nodeKw.n8b) ? f.nodeKw.n8b : "";
+        kw2.setAttribute("fill", isCore ? "#8c4220" : "#4f606e");
+      }
+    }
+  });
+}
+
+function renderStage() {
+  const f = TOP10[currentIdx];
+  document.getElementById("f-name").textContent = f.name;
+  document.getElementById("f-sub").textContent = f.sub;
+  document.getElementById("f-kpis").innerHTML = f.kpis.map(k => `
+    <div class="skpi"><div class="v">${k.v}</div><div class="l">${k.l}</div></div>
+  `).join("");
+  document.getElementById("f-verdict").textContent = f.verdict;
+  document.getElementById("f-hit-count").textContent = `当前聚焦：${f.shortName}（命中 ${f.hitNodes.length} / 10 个架构节点，其中 ${f.coreNodes.length} 个王牌核心）`;
+
+  updateSvg(f);
+
+  document.getElementById("f-detail-heading").textContent = `${f.shortName} 在这张架构图上到底怎么打通的？`;
+  document.getElementById("f-cards").innerHTML = f.cards.map(c => `
+    <div class="ncard ${c.core ? "core" : ""}">
+      <div class="ncard-head">
+        <span class="ncard-badge">${c.core ? "★ 王牌核心" : "配套底座"}</span>
+        <span class="ncard-title">${c.title}</span>
+      </div>
+      <div class="ncard-body">${c.body}</div>
+    </div>
+  `).join("");
+
+  document.getElementById("f-risk").textContent = f.risk;
+  document.getElementById("f-copy").textContent = f.copy;
+  document.getElementById("f-src").textContent = f.src;
+}
+
+function selectFirm(idx) {
+  currentIdx = idx;
+  renderSwitcher();
+  renderStage();
+}
+
+function stepFirm(delta) {
+  currentIdx = (currentIdx + delta + TOP10.length) % TOP10.length;
+  renderSwitcher();
+  renderStage();
+}
+
+document.addEventListener("keydown", (e) => {
+  if (e.key === "ArrowLeft") stepFirm(-1);
+  if (e.key === "ArrowRight") stepFirm(1);
+});
+
+selectFirm(0);
+</script>
+</body>
+</html>
