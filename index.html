@@ -1,0 +1,731 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>二级市场全谱系买方 AI Agent · 架构图突破点交互总览（123家）</title>
+<style>
+  /* 100% aligned with Codex AI培训课件 (引｜AI 学习与 Agent 工作方式) design tokens */
+  :root {
+    --paper: #f8f5ed;
+    --panel: #fffdf8;
+    --tint: #f1ecdf;
+    --ink: #233e50;
+    --orange: #a45531;
+    --gold: #c69b55;
+    --line: #bfb7a5;
+    --line-soft: #dcd5c6;
+    --muted: #59656a;
+    --serif: "Source Han Serif SC","Noto Serif CJK SC","Songti SC","SimSun",serif;
+    --sans: "Microsoft YaHei","PingFang SC",sans-serif;
+
+    /* Restrained institutional finance palette for 4 paths (no neon/candy colors) */
+    --p1: #233e50;  --p1-bg: #eef2f4;  --p1-bd: #b6c3cc;   /* 路径一：深墨蓝 */
+    --p2: #a45531;  --p2-bg: #f7eee8;  --p2-bd: #d6b6a3;   /* 路径二：暖赭棕 */
+    --p25: #7d5f2c; --p25-bg: #f5efe1; --p25-bd: #d2c098;  /* 路径2.5：暗赭金 */
+    --os: #53676c;  --os-bg: #eff1f1;  --os-bd: #c2cbcd;   /* 开源蓝图：冷石板灰 */
+  }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family:var(--sans); background:var(--paper); color:var(--ink); line-height:1.52; }
+
+  .suite-nav {
+    display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px;
+    padding:9px 24px; background:#233e50; color:var(--paper); font-size:12.5px;
+  }
+  .suite-nav .brand { font-family:var(--serif); font-weight:700; letter-spacing:0.06em; }
+  .suite-nav .tabs { display:flex; flex-wrap:wrap; gap:6px; }
+  .suite-nav a {
+    color:#d8e1e7; text-decoration:none; padding:4px 11px; border-radius:3px;
+    border:1px solid rgba(248,245,237,.22); transition:all .15s; font-weight:500;
+  }
+  .suite-nav a:hover { background:rgba(248,245,237,.12); color:#fff; }
+  .suite-nav a.active { background:var(--paper); color:var(--ink); font-weight:700; border-color:var(--paper); }
+
+  header {
+    padding: 15px 24px 12px;
+    border-bottom: 1px solid var(--line);
+    background: var(--paper);
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 12px;
+  }
+  .kicker { font-size:12px; color:var(--orange); letter-spacing:0.1em; font-weight:600; }
+  h1 { margin:3px 0 0; font-size:23px; color:var(--ink); font-family:var(--serif); font-weight:700; letter-spacing:-0.01em; }
+  .head-controls { display:flex; flex-wrap:wrap; align-items:center; gap:6px; }
+  .fbtn {
+    border:1px solid var(--line); background:transparent; color:var(--ink);
+    padding:5px 11px; border-radius:4px; font-size:12px; cursor:pointer; font-weight:500; transition:all .15s;
+  }
+  .fbtn:hover { background:#eee5d6; border-color:#9e9583; }
+  .fbtn.active { background:var(--ink); color:var(--paper); border-color:var(--ink); }
+  .fbtn[data-path="p1"].active { background:var(--p1); border-color:var(--p1); }
+  .fbtn[data-path="p2"].active { background:var(--p2); border-color:var(--p2); }
+  .fbtn[data-path="p25"].active { background:var(--p25); border-color:var(--p25); }
+  .fbtn[data-path="os"].active { background:var(--os); border-color:var(--os); }
+  .clear-btn {
+    border:1px solid var(--orange); background:#f7eee8; color:var(--orange);
+    padding:5px 11px; border-radius:4px; font-size:12px; cursor:pointer; font-weight:600; display:none;
+  }
+  .clear-btn:hover { background:#efdfd4; }
+  .clear-btn.show { display:inline-block; }
+
+  /* EXACT 3-COLUMN LAYOUT: Left Institution Sidebar | Center 10-Node Diagram | Right Detail Panel */
+  .shell {
+    display: grid;
+    grid-template-columns: 268px minmax(0, 1fr) 390px;
+    gap: 16px;
+    padding: 16px 20px 26px;
+    max-width: 1760px;
+    margin: 0 auto;
+    align-items: start;
+  }
+  @media (max-width: 1260px) {
+    .shell { grid-template-columns: 230px minmax(0, 1fr) 335px; }
+  }
+  @media (max-width: 980px) {
+    .shell { grid-template-columns: 1fr; }
+  }
+
+  /* LEFT PANEL: All Institutions Grouped by Category */
+  .left-panel {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    padding: 13px 12px;
+    position: sticky;
+    top: 14px;
+    max-height: calc(100vh - 30px);
+    display: flex;
+    flex-direction: column;
+  }
+  .left-head { margin-bottom: 8px; padding-bottom: 8px; border-bottom: 1px solid var(--line-soft); }
+  .left-title { font-size: 14px; font-weight: 700; font-family: var(--serif); color: var(--ink); display:flex; justify-content:space-between; align-items:center; }
+  .search-box {
+    width: 100%; margin-top: 7px; padding: 6px 9px; font-size: 12px; color: var(--ink);
+    border: 1px solid var(--line); border-radius: 3px; background: var(--paper); outline: none;
+  }
+  .search-box:focus { border-color: var(--ink); background: #fff; }
+  .trans-tabs { display:flex; gap:4px; margin-top:7px; }
+  .ttab {
+    flex:1; font-size:11px; padding:4px 4px; border:1px solid var(--line);
+    background:var(--paper); border-radius:3px; cursor:pointer; font-weight:600; color:var(--muted);
+  }
+  .ttab:hover { background:#eee5d6; }
+  .ttab.active { background:var(--ink); color:var(--paper); border-color:var(--ink); }
+  .org-scroll { overflow-y: auto; flex: 1; padding-right: 3px; margin-top: 4px; }
+  .cat-group { margin-bottom: 8px; }
+  .cat-header {
+    font-size: 11.5px; font-weight: 700; color: var(--ink);
+    background: var(--tint); padding: 5px 8px; border-radius: 3px;
+    border-left: 2.5px solid var(--orange);
+    cursor: pointer; display: flex; justify-content: space-between; align-items: center;
+    user-select: none;
+  }
+  .cat-header:hover { background: #e8e0cf; }
+  .cat-list { padding: 4px 0 2px; display: flex; flex-direction: column; gap: 2px; }
+  .cat-group.collapsed .cat-list { display: none; }
+  .org-item {
+    padding: 5px 8px; border-radius: 3px; font-size: 12px; cursor: pointer;
+    display: flex; justify-content: space-between; align-items: center; gap: 6px;
+    border: 1px solid transparent; transition: all .12s; color: var(--ink);
+  }
+  .org-item:hover { background: var(--tint); border-color: var(--line-soft); }
+  .org-item.selected {
+    background: var(--ink); color: var(--paper); font-weight: 700; border-color: var(--ink);
+  }
+  .org-item.selected .mini-tag { background: rgba(248,245,237,.2); color: var(--paper); border-color: transparent; }
+  .org-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .mini-tag {
+    font-size: 10px; padding: 0px 5px; border-radius: 2px; font-weight: 700; flex-shrink: 0; border: 1px solid transparent;
+  }
+  .mini-tag.tA { background: #e8eef2; color: var(--ink); border-color: #c2cfd8; }
+  .mini-tag.tB { background: #f4ecdc; color: #7d5f2c; border-color: #d9c8a5; }
+  .mini-tag.tC { background: #efede8; color: #70787b; border-color: #d4d0c7; }
+
+  /* CENTER PANEL: 10-Node Architecture Canvas */
+  .canvas {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    padding: 16px 18px 18px;
+  }
+  .top-row { display:grid; grid-template-columns:1fr 1.35fr 1fr; align-items:center; gap:10px; margin-bottom:10px; }
+  .owner-label { text-align:center; font-size:12.5px; font-weight:700; color:var(--orange); letter-spacing:0.03em; }
+  .node {
+    border: 1.2px solid var(--line); border-radius: 3px; background: var(--paper);
+    padding: 9px 11px; cursor: pointer; transition: all .15s;
+  }
+  .node:hover { border-color: var(--ink); }
+  .node.hit { border-color: var(--ink); box-shadow: 0 0 0 1.5px var(--ink); background: #fffdf8; }
+  .node.dim-node { opacity: 0.48; }
+  .node-title { font-size:13px; font-weight:700; color:var(--ink); display:flex; justify-content:space-between; align-items:center; gap:6px; }
+  .node-count { font-size:10.5px; font-weight:600; background:var(--tint); color:var(--muted); padding:0px 6px; border-radius:2px; border:1px solid var(--line-soft); }
+  .node-sub { font-size:11px; color:var(--muted); margin-top:2px; }
+  .node-dark { background:var(--ink); border-color:var(--ink); color:var(--paper); }
+  .node-dark.hit { background:#1b3241; box-shadow: 0 0 0 2px var(--gold); }
+  .node-dark .node-title { color:var(--paper); }
+  .node-dark .node-sub { color:#cbd5dc; }
+  .node-dark .node-count { background:rgba(248,245,237,.14); color:var(--paper); border-color:rgba(248,245,237,.25); }
+
+  .harness-box { border:1.2px solid #aba290; border-radius:4px; background:#f5f1e7; padding:12px 14px 14px; margin-bottom:10px; }
+  .harness-header {
+    display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px;
+    margin-bottom:10px; padding-bottom:8px; border-bottom:1px solid var(--line); cursor:pointer;
+  }
+  .harness-header.hit { background:#fffdf8; padding:8px; border-radius:3px; border:1.5px solid var(--ink); }
+  .harness-grid { display:grid; grid-template-columns:1.05fr 0.92fr 1.12fr; gap:11px; align-items:stretch; }
+  @media (max-width:860px) { .harness-grid { grid-template-columns:1fr; } }
+  .stack { display:flex; flex-direction:column; gap:9px; justify-content:space-between; }
+  .arrow-hint { text-align:center; font-size:10.5px; color:var(--muted); margin:3px 0; }
+
+  .chips { display:flex; flex-wrap:wrap; gap:4px; margin-top:6px; }
+  .chip {
+    font-size:10.5px; padding:2px 6px; border-radius:2px; font-weight:600;
+    cursor:pointer; border:1px solid transparent; transition: all .18s;
+  }
+  .chip.p1 { background:var(--p1-bg); color:var(--p1); border-color:var(--p1-bd); }
+  .chip.p2 { background:var(--p2-bg); color:var(--p2); border-color:var(--p2-bd); }
+  .chip.p25 { background:var(--p25-bg); color:var(--p25); border-color:var(--p25-bd); }
+  .chip.os { background:var(--os-bg); color:var(--os); border-color:var(--os-bd); }
+  .node-dark .chip.p1 { background:#e4ecf1; color:#1d3545; border-color:#b8c8d2; }
+  .node-dark .chip.p2 { background:#f6ebe3; color:#8d4525; border-color:#d8b7a3; }
+
+  /* Focus Mode: when an institution is selected, ALL OTHER chips fade to muted paper gray */
+  .chip.ghost {
+    background: #ece7dc !important;
+    color: #9b968a !important;
+    border-color: #dfd9cc !important;
+    opacity: 0.25;
+  }
+  .node-dark .chip.ghost {
+    background: rgba(248,245,237,0.08) !important;
+    color: rgba(248,245,237,0.28) !important;
+    border-color: transparent !important;
+    opacity: 0.28;
+  }
+  .chip.focused {
+    transform: scale(1.05);
+    box-shadow: 0 2px 5px rgba(35,62,80,.2);
+    outline: 1.8px solid var(--ink);
+    z-index: 2;
+  }
+  .node-dark .chip.focused {
+    outline: 2px solid var(--gold);
+  }
+
+  .bottom-flow { display:flex; flex-direction:column; gap:9px; max-width:860px; margin:0 auto; }
+  .loop-banner {
+    display:flex; justify-content:space-between; font-size:11px; color:var(--orange); font-weight:600;
+    padding:6px 12px; background:var(--tint); border-left:3px solid var(--orange); border-radius:2px;
+  }
+  .legend {
+    display:flex; flex-wrap:wrap; gap:14px; font-size:11.5px; margin-top:12px; padding-top:9px;
+    border-top:1px solid var(--line-soft); color:var(--muted);
+  }
+  .dot { display:inline-block; width:8px; height:8px; border-radius:1px; margin-right:5px; vertical-align:middle; }
+
+  /* RIGHT PANEL: Structured Per-Node Breakdown + Notable Points */
+  .right-panel {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    padding: 16px 18px;
+    position: sticky;
+    top: 14px;
+    max-height: calc(100vh - 30px);
+    overflow-y: auto;
+  }
+  .right-panel h2 { margin:0 0 6px; font-size:18px; color:var(--ink); font-family:var(--serif); font-weight:700; }
+  .badge { display:inline-block; font-size:10.5px; padding:2px 7px; border-radius:2px; font-weight:600; margin:0 5px 5px 0; border:1px solid transparent; }
+  .badge.p1 { background:var(--p1-bg); color:var(--p1); border-color:var(--p1-bd); }
+  .badge.p2 { background:var(--p2-bg); color:var(--p2); border-color:var(--p2-bd); }
+  .badge.p25 { background:var(--p25-bg); color:var(--p25); border-color:var(--p25-bd); }
+  .badge.os { background:var(--os-bg); color:var(--os); border-color:var(--os-bd); }
+  .badge.ev { background:var(--tint); color:var(--ink); border-color:var(--line); }
+  .badge.tA { background:#e8eef2; color:var(--ink); border-color:#c2cfd8; }
+  .badge.tB { background:#f4ecdc; color:#7d5f2c; border-color:#d9c8a5; }
+  .badge.tC { background:#efede8; color:#6d7578; border-color:#d4d0c7; }
+
+  .sec { margin-top:11px; padding-top:9px; border-top:1px solid var(--line-soft); font-size:12.5px; }
+  .sec-title { font-size:12.5px; font-weight:700; color:var(--ink); font-family:var(--serif); margin-bottom:6px; letter-spacing:0.01em; }
+  .tldr-box {
+    margin-top:9px; padding:9px 11px; border-radius:3px; font-size:12.5px; line-height:1.55;
+    background:#eef3f6; border:1px solid #cad6df; border-left:3.5px solid var(--ink); color:var(--ink);
+  }
+  .tldr-box.warm { background:#faf2ec; border-color:#e2cbbd; border-left-color:var(--orange); color:#6e3318; }
+  .tldr-box.muted { background:#f3f0e9; border-color:var(--line-soft); border-left-color:#989082; color:var(--muted); }
+  .tldr-tag { display:inline-block; font-size:10.5px; font-weight:700; margin-bottom:3px; opacity:.9; }
+  .metric-box {
+    margin-top:8px; padding:8px 10px; border-radius:2px; font-size:12.5px; line-height:1.5;
+    background:#fffdf8; border:1px solid var(--line); border-left:3px solid var(--gold); color:var(--ink);
+  }
+  .metric-box strong { display:block; font-size:11px; color:#8a6523; margin-bottom:2px; }
+  .metric-box.empty { background:var(--paper); border-color:var(--line-soft); border-left-color:#c9c3b6; color:var(--muted); }
+  .reason-card {
+    background:var(--paper); border:1px solid var(--line-soft); border-left:3px solid var(--ink);
+    border-radius:2px; padding:8px 10px; margin-bottom:7px; font-size:12.5px; line-height:1.55;
+  }
+  .reason-card .rc-head { display:flex; flex-wrap:wrap; gap:5px; margin-bottom:4px; }
+  .rc-pill {
+    display:inline-block; font-size:11px; font-weight:700; padding:1px 6px; border-radius:2px;
+    background:#f4ece4; color:var(--orange); border:1px solid #e0cab9;
+  }
+  .risk-box {
+    background:#fbf5f1; border:1px solid #e5cfc2; border-left:3px solid var(--orange);
+    border-radius:2px; padding:8px 10px; font-size:12.5px; color:#5e301b; line-height:1.55;
+  }
+  .notable-box {
+    background:linear-gradient(100deg,rgba(35,62,80,.045),rgba(35,62,80,.01));
+    border:1px solid var(--line-soft); border-left:3px solid var(--gold);
+    border-radius:2px; padding:8px 10px; font-size:12.5px; color:var(--ink); line-height:1.55;
+  }
+  .src-foot {
+    margin-top:10px; padding-top:8px; border-top:1px dashed var(--line-soft);
+    font-size:11px; color:var(--muted); line-height:1.45;
+  }
+  .node-hit-item {
+    padding:7px 9px; border:1px solid var(--line-soft); border-radius:2px; margin-bottom:6px;
+    cursor:pointer; background:var(--paper); transition:background .12s;
+  }
+  .node-hit-item:hover { background:var(--tint); border-color:var(--line); }
+</style>
+</head>
+<body>
+
+<nav class="suite-nav">
+  <div class="brand">二级市场买方 AI Agent 研究套件 · 2026-12-11</div>
+  <div class="tabs">
+    <a href="./index.html" class="active">① 123家架构图交互总览</a>
+    <a href="./study.html">② 8大赛道全谱系深度研究</a>
+    <a href="./top10.html">③ 全球Top10标杆深拆</a>
+  </div>
+</nav>
+
+<header>
+  <div>
+    <div class="kicker">二级市场全谱系买方 AI Agent（8 大赛道 · 123 家机构与平台）· 2026-12-11</div>
+    <h1>Agent 如何工作，基金团队如何改进它（三栏交互总览）</h1>
+  </div>
+  <div class="head-controls">
+    <button class="fbtn active" data-path="all">全部路径</button>
+    <button class="fbtn" data-path="p1">路径一：大机构自上而下</button>
+    <button class="fbtn" data-path="p2">路径二：原生纯 Agent 新基金</button>
+    <button class="fbtn" data-path="p25">路径 2.5：精品基金与 Harness</button>
+    <button class="fbtn" data-path="os">开源蓝图</button>
+    <button class="clear-btn" id="clear-btn" onclick="clearSelection()">✕ 恢复显示全部颜色</button>
+  </div>
+</header>
+
+<div class="shell">
+  <!-- 1. LEFT BLUE BOX: All Institutions Grouped by 8 Buy-Side Categories -->
+  <aside class="left-panel">
+    <div class="left-head">
+      <div class="left-title">
+        <span>全部机构名录</span>
+        <span id="left-count" style="font-size:11px;color:var(--muted);font-weight:600;"></span>
+      </div>
+      <input type="text" class="search-box" id="search-input" placeholder="搜索机构名（如 Citadel / NBIM / 桥水）..." />
+      <div class="trans-tabs">
+        <button class="ttab active" data-trans="ALL">全部(A/B/C)</button>
+        <button class="ttab" data-trans="A">仅A类干货</button>
+        <button class="ttab" data-trans="AB">A+B已披露</button>
+      </div>
+    </div>
+    <div class="org-scroll" id="org-scroll"></div>
+  </aside>
+
+  <!-- 2. CENTER YELLOW BOX: 10-Node Architecture Diagram (Focus Mode Dims Others) -->
+  <main class="canvas" id="canvas-area">
+    <div class="top-row">
+      <div class="owner-label">← 投资人沉淀研究方法</div>
+      <div class="node" data-node="n1">
+        <div class="node-title"><span>① 目标与边界</span><span class="node-count" id="cnt-n1">0</span></div>
+        <div class="node-sub">任务目标、风险上限与交易下单权限边界</div>
+        <div class="chips" id="chips-n1"></div>
+      </div>
+      <div class="owner-label">工程与数据团队维护工具 →</div>
+    </div>
+
+    <div class="arrow-hint">↓ 目标与边界输入运行框架与大脑</div>
+
+    <div class="harness-box">
+      <div class="harness-header" data-node="n2">
+        <div>
+          <div class="node-title" style="font-size:14px;"><span>② Harness · 运行框架</span><span class="node-count" id="cnt-n2">0</span></div>
+          <div class="node-sub">组织上下文 · 权限隔离、容器沙盒、Prompt 遥测审计与停止条件</div>
+        </div>
+        <div class="chips" id="chips-n2" style="margin-top:0;"></div>
+      </div>
+
+      <div class="harness-grid">
+        <div class="stack">
+          <div class="node" data-node="n3">
+            <div class="node-title"><span>③ AGENTS.md · 工作规则</span><span class="node-count" id="cnt-n3">0</span></div>
+            <div class="node-sub">全局规则、项目规则与多角色分工约束</div>
+            <div class="chips" id="chips-n3"></div>
+          </div>
+          <div class="node" data-node="n4">
+            <div class="node-title"><span>④ Skill · 可复用方法</span><span class="node-count" id="cnt-n4">0</span></div>
+            <div class="node-sub">SKILL.md、策略脚本、Plugin Registry 与模板</div>
+            <div class="chips" id="chips-n4"></div>
+          </div>
+          <div class="node" data-node="n5">
+            <div class="node-title"><span>⑤ 投研知识与资料</span><span class="node-count" id="cnt-n5">0</span></div>
+            <div class="node-sub">研究框架、语义层、Pod 隔离库与获准原始资料</div>
+            <div class="chips" id="chips-n5"></div>
+          </div>
+        </div>
+
+        <div class="stack" style="justify-content:center;">
+          <div class="node" data-node="n7" style="border-style:dashed;">
+            <div class="node-title"><span>⑦ 后训练 / 专有模型</span><span class="node-count" id="cnt-n7">0</span></div>
+            <div class="node-sub">OPD 微调、PiTLMs 严格时点模型、统计校准与专有 ML</div>
+            <div class="chips" id="chips-n7"></div>
+          </div>
+          <div class="arrow-hint">↑ 虚线：进阶调优与消除前视/概率偏差</div>
+          <div class="node node-dark" data-node="n6">
+            <div class="node-title"><span>⑥ 大模型（大脑）</span><span class="node-count" id="cnt-n6">0</span></div>
+            <div class="node-sub">可切换兼容模型 · 多模型按任务分工路由</div>
+            <div class="chips" id="chips-n6"></div>
+          </div>
+          <div class="arrow-hint">← 左侧方法输入 ｜ 右侧 MCP 调用工具 →</div>
+        </div>
+
+        <div class="stack" style="justify-content:center;">
+          <div class="node" data-node="n8" style="height:100%;display:flex;flex-direction:column;justify-content:center;">
+            <div class="node-title"><span>⑧ 工具与检查循环</span><span class="node-count" id="cnt-n8">0</span></div>
+            <div class="node-sub">MCP 接入 · 内部数仓检索、文件解析与确定性代码执行 → 结果返回模型检查</div>
+            <div class="chips" id="chips-n8"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="arrow-hint">↓ 目标达成</div>
+
+    <div class="bottom-flow">
+      <div class="node" data-node="n9">
+        <div class="node-title"><span>⑨ 交付研究结果与证据 + Agent 自主筛查</span><span class="node-count" id="cnt-n9">0</span></div>
+        <div class="node-sub">句/格级溯源、24h ESG 扫雷、多空对抗辩论、香港 SFC“AI vs. AI”动态质检</div>
+        <div class="chips" id="chips-n9"></div>
+      </div>
+
+      <div class="arrow-hint">↓ 交由人类把关与进化闭环</div>
+
+      <div class="node" data-node="n10">
+        <div class="node-title"><span>⑩ 研究员复核与纠错（历史任务重测 &amp; 闭环回写）</span><span class="node-count" id="cnt-n10">0</span></div>
+        <div class="node-sub">Balyasny Eval / 桥水 PAT Teach / BlackRock EDD / CPPIB 投委会评估 / Poesis 逐笔签字 / 反认知投降</div>
+        <div class="chips" id="chips-n10"></div>
+      </div>
+
+      <div class="loop-banner">
+        <span>↖ 左回写：更新 ③ 规则 / ④ Skill / ⑤ 投研知识</span>
+        <span>右回写：迭代 ⑧ 工具与数据管道 ↗</span>
+      </div>
+    </div>
+
+    <div class="legend">
+      <span><i class="dot" style="background:var(--p1)"></i>路径一：大机构自上而下</span>
+      <span><i class="dot" style="background:var(--p2)"></i>路径二：原生纯 Agent 新基金</span>
+      <span><i class="dot" style="background:var(--p25)"></i>路径 2.5：精品基金 &amp; 商品化 Harness</span>
+      <span><i class="dot" style="background:var(--os)"></i>开源参考蓝图（非实盘）</span>
+      <span style="margin-left:auto;color:var(--ink);font-weight:600;">提示：点左栏或图中任意机构，其余颜色自动隐去</span>
+    </div>
+  </main>
+
+  <!-- 3. RIGHT RED BOX: Per-Node Reasons + Notable Extra Points -->
+  <aside class="right-panel" id="right-panel"></aside>
+</div>
+
+<script>
+const RECORDS = [{"id":"blackrock","name":"BlackRock (贝莱德)","track":"t1_longonly","path":"p1","transparency":"A","evidence":"L1","aum":"~$11.5T–$13T+","nodes":["n1","n2","n4","n5","n6","n8","n9","n10"],"summary":"Aladdin Copilot（LangGraph 监督多Agent + 联邦 Plugin Registry）+ Asimov 夜间基本面多Agent + 固收 MLP/MATT/AlphaAgents","breakthrough":"Aladdin Copilot 由 50–60 个工程团队共建联邦 Plugin Registry 接入 100+ 应用并配 EDD 每日 CI/CD；Asimov（2025.06）夜间持续追踪基本面持仓逻辑变化；固收 MLP/MATT 每日解析数百万份卖方与央行文本量化市场共识。","quant_metrics":"50–60 个工程团队维护、接入 100+ 前端应用；MLP 解析数百万份研报，MATT 每日处理数百观测值。","breakpoint":"明确放弃无约束全自主 Agent 网状协作，锁死在监督式路由与 ACL 权限内，零自主下单权。","node_reasons":{"n1":"严守监督式路由与不可越权建议边界，放弃无约束全自主 Agent 网状互调。","n2":"Aladdin Copilot 采用 LangGraph 监督式多 Agent + 多层护栏 + 严格 ACL 组合权限控制。","n4":"50–60 个内部工程团队通过联邦式 Plugin Registry 注册标准化领域 API，统一接入 100+ 前端应用。","n5":"依托 Aladdin 共享治理数据层；固收 MLP 解析数百万份卖方研报与央行文本。","n6":"通过 RockAI 与云端（Azure/AWS）多模型底座支撑前台多条线。","n8":"自然语言提问被动态翻译为精确的跨系统 Aladdin API 调用；MATT 每日生成市场共识时间序列。","n9":"Asimov（2025.06）在夜间人类下线后持续追踪基本面持仓逻辑变化；AlphaAgents 用多角色辩论优化组合。","n10":"落地 EDD（Evaluation-Driven Development）每日 CI/CD 自动化回归评测 Prompt 与工具选择准确率。"},"notable_points":"① 证明 $11.5T–$13T 超大型资管的工程解法不是“一个超级大脑”，而是 50–60 个团队共建插件注册中心 + 监督式路由；② 固收 MATT 框架精准回答了宏观基金经理最关心的问题：“哪些宏观冲击已被市场充分定价（priced in）”。","sources":"BlackRock 工程团队演讲 (ZenML/LangChain)、COO Rob Goldstein 披露 (BI 2025–2026)、arXiv AlphaAgents","year":"2025–2026"},{"id":"nbim","name":"NBIM (挪威主权基金)","track":"t1_longonly","path":"p1","transparency":"A","evidence":"L1","aum":"~$1.8T (~700人)","nodes":["n1","n2","n3","n5","n8","n9"],"summary":"全员 Claude Enterprise/Code + MCP 直连 Snowflake + 24h 新增持仓 ESG 自动扫雷","breakthrough":"全员 ~700 人部署 Claude 并通过 MCP 直连内部 Snowflake 数仓（无需手写 SQL）；自 2025 年起 100% 新增持仓买入后 24 小时内完成多语种 ESG 争议自动筛查。","quant_metrics":"~700 人全员覆盖；100% 新增持仓 24h 完成 ESG 初筛；约 50% 员工常规使用；官方估算人均每周省时 ~20%。","breakpoint":"高敏感 ESG 剔除/投票与组合配置仍归人类与伦理委员会；高度依赖 Anthropic/AWS 单一安全栈。","node_reasons":{"n1":"契合主权基金受托责任，明确选用“不确定时会主动承认不确定”的模型安全画像，最终剔除与配置归人类。","n2":"依托 AWS 基础设施向全员 ~700 人安全部署 Claude Enterprise 与 Claude Code，配 AI 大使网络与强制培训。","n3":"与 Anthropic 共建标准化金融合规使用规范与内部治理规则。","n5":"打通全球持仓组合数据、多语种当地新闻与 ESG 争议信息库。","n8":"通过 MCP 协议将 Claude 直连内部 Snowflake 数据仓库，让基金经理无需手写 SQL 即可自然语言查库。","n9":"自 2025 年起，100% 新增持仓在买入后 24 小时内自动完成强迫劳动/欺诈/腐败等多语种 ESG 风险初筛。"},"notable_points":"① 全球最大单一主权基金（~$1.8T），公开数据最扎实：人均每周省时 ~20%，约 50% 员工常规使用代码与语言模型工具；② 极佳展示了 Long-Only 机构如何用 MCP 打通数仓、把“覆盖宽度”做到人类无法企及的 24 小时全覆盖。","sources":"Anthropic 官方案例 (claude.com)、高管 Stian Kirkeberg / Christopher Wright 实名披露","year":"2025–2026"},{"id":"schroders","name":"Schroders (施罗德)","track":"t1_longonly","path":"p1","transparency":"A","evidence":"L1","aum":"~$990B+","nodes":["n1","n4","n5","n8","n9"],"summary":"Vertex AI 专业化多Agent投研 + Genie + 私募 GAiiA 与虚拟投委会红队 Agent","breakthrough":"与 Google Cloud 共建 R\u0026D / Working Capital 等专业子 Agent 自动生成 BigQuery SQL 并溯源；私募部署 GAiiA 写初稿 + 虚拟投委会 Agent 充当红队对历史风险因子做压力测试。","quant_metrics":"典型权益研究员覆盖 20–30 家公司，单股初版深度研究周期从“数天压缩至数分钟”；Genie 覆盖数千日活用户。","breakpoint":"所有投资决策 100% 归人类专家拍板，虚拟投委会 Agent 无投票权。","node_reasons":{"n1":"明确区分 AI 1.0（单窗摘要）与 AI 2.0（多 Agent 嵌入），100% 投资决策归人类。","n4":"拆出 R\u0026D 研发分析、Working Capital 营运资本等高度专业化子 Agent；Genie 支持员工自建工作流。","n5":"交叉检索内部文档库、私募历史项目数据与实时公网财报新闻。","n8":"基于 Vertex AI Agent Builder 自动将研究问题翻译为 BigQuery SQL 并执行文本溯源接地。","n9":"将单股初版深度研究从数天压至数分钟；私募端配 GAiiA 写初稿 + 虚拟投委会 Agent 充当红队压测历史风险因子。"},"notable_points":"① 私募端的“GAiiA（写手）+ 虚拟投委会（红队质询者）”双 Agent 架构，是非常值得买方直接抄袭的防盲点设计。","sources":"Google Cloud 官方案例、Schroders 官网与 Schroders Capital 新闻稿","year":"2025–2026"},{"id":"amundi","name":"Amundi (东方汇理)","track":"t1_longonly","path":"p1","transparency":"A","evidence":"L1","aum":"~€2.2T+","nodes":["n2","n4","n5","n8","n9"],"summary":"ALTO AI Studio（100+ 生产 Agent、日均 10 亿 Token）+ 历史未发生情景压力测试","breakthrough":"构建主权合规 ALTO AI Studio 与 Secure GPT，上线 100+ 生产 Agent 覆盖合规审查、组合监控与 RFP；并用 LLM 将地缘定性判断转译为量化参数，模拟历史未发生宏观冲击。","quant_metrics":"日均消耗 10 亿 (1B) Tokens、100+ 生产运行 AI Agents、3,300+ 平台用户。","breakpoint":"公开指出幻觉与不可完全复现性是两大硬约束，强制保留 HITL 用于最终投资与合规签字。","node_reasons":{"n2":"在 ALTO 平台之上搭建主权合规 ALTO AI Studio 与 Secure GPT，严防持仓与客户数据外泄。","n4":"已规模化上线 100+ 生产级 AI Agents（覆盖合规审查、组合监控、RFP 起草）。","n5":"ALTO Investment Research 打通结构化金融数据、ESG 评级、气候指标与内部研报库。","n8":"用 LLM 将地缘政治分析师定性判断转译为量化参数，驱动组合风控系统模拟“历史未发生宏观情景”。","n9":"日均吞吐 10 亿 Tokens，服务 3,300+ 内部用户。"},"notable_points":"① 欧洲最大公募罕见披露了“日均 10 亿 Tokens + 100+ 生产 Agent”的硬核吞吐量；② 公开点出“幻觉”与“不可完全复现（reproducibility）”是阻碍全自动化的两大死穴。","sources":"Amundi Technology 官网、Amundi Investment Institute 研究报告","year":"2025–2026"},{"id":"jpmam","name":"J.P. Morgan AM (摩根资管)","track":"t1_longonly","path":"p1","transparency":"A","evidence":"L1","aum":"~$3.5T–$4T+ AWM","nodes":["n2","n5","n6","n8","n9"],"summary":"多模型 LLM Suite (25万员工) + 资管 SpectrumIQ / Smart Monitor + Fence 护栏","breakthrough":"集团模型无关 LLM Suite 同时接入 OpenAI/Anthropic；资管专有 SpectrumIQ 治理数千万份文档、每日消化数千份卖方研报，支持投研初筛与自动化代理投票，外挂专有 Fence 护栏校验防注入与漂移。","quant_metrics":"LLM Suite 覆盖约 250,000 员工；SpectrumIQ 覆盖数千万文档、数万证券、每日数千份卖方研报。","breakpoint":"海量精力投入于 LLM-ready 数据治理与 Fence 护栏，自动化代理投票严守受托边界。","node_reasons":{"n2":"部署专有护栏框架 Fence，针对 Prompt 注入、主题漂移与幻觉做分场景校验，新 Agent 上线前跑自动化评估脚本。","n5":"SpectrumIQ 治理“LLM-ready”专有语料库，覆盖数千万份文档、数万只全球证券，每日自动消化数千份卖方研报。","n6":"集团级 LLM Suite 采用模型无关架构，同时接入 OpenAI 与 Anthropic 多款前沿模型，覆盖全行约 25 万员工。","n8":"从早期单轮问答演进为支持多步推理、调用工具与写代码的企业级 AI Hub。","n9":"衍生助手 Smart Monitor 自动推送优先级洞察、支持投研初筛与自动化代理投票（Proxy Voting）。"},"notable_points":"① LLM Suite 靠全员自愿启用 8 个月冲到 20 万用户（获 American Banker 2025 年度创新奖），2026 年扩至约 25 万员工，证明金融大行做好合规护栏后渗透速度极快。","sources":"JPMorgan Chase / JPMAM 官网、IMD 案例、American Banker 2025 奖项","year":"2025–2026"},{"id":"gsam","name":"Goldman Sachs AM / 集团","track":"t1_longonly","path":"p1","transparency":"A","evidence":"L1","aum":"~$3T+ AUS","nodes":["n1","n2","n6","n8","n9"],"summary":"GS AI Assistant (4.6万人) + Anthropic 派驻共建交易核算/KYC Agent + 2026底收回非工程 Claude Code","breakthrough":"Anthropic 工程师实地派驻 6 个月共建 Claude 交易核算与 KYC Agent（目标 3x–4x 提效）；2026 年底主动收回普通交易员/银行家对无限制 Claude Code 的权限，成为强监管买方 n2 权限刹车的标志案例。","quant_metrics":"GS AI Assistant 覆盖 46,000+ 员工；派驻共建 6 个月；中后台 Agent 目标提效 3x–4x。","breakpoint":"高自由度编码 Agent 暴露数据安全与审计风险，非工程前台人员权限被硬性收紧。","node_reasons":{"n1":"中后台优先切入规则密集、文档极重的交易核算与 KYC 流程，目标提效 3x–4x。","n2":"OneGS 3.0 治理要求独立审查与审计追踪；2026 底主动收回非工程背景交易员/银行家的 Claude Code 无限制权限。","n6":"GS AI Assistant 接入多款底层 LLM，全行覆盖 46,000+ 员工。","n8":"Anthropic 工程师实地派驻 6 个月，共建 Claude 交易对账与合规文档审查 Agent。","n9":"自动识别交易错配与周末 trade breaks，将数周的客户尽调压缩加速。"},"notable_points":"① 【2026 底标志性刹车事件】高盛收回非工程前台人员无限制 Claude Code 权限，直接暴露高自由度编码 Agent 与强监管审计的正面冲突；② 2026.02 披露与 Anthropic 合作共建合规/核算 Agent 一度引发 LSEG、Thomson Reuters 等传统数据商股价下挫。","sources":"Goldman Sachs 官网、CIO Marco Argenti 访谈、Forbes / Tearsheet / BankingNewsAI","year":"2026"},{"id":"franklin","name":"Franklin Templeton (富兰克林)","track":"t1_longonly","path":"p1","transparency":"A","evidence":"L1","aum":"~$1.6T+","nodes":["n2","n5","n8","n9"],"summary":"Azure AI Foundry Intelligence Hub + OpenAI Codex + Connected Intelligence 语义层","breakthrough":"2026.01 上线生产级 Intelligence Hub 并用 Codex 构建权益研究流；核心实证教训：大模型直连金融数据库必败，必须先建语义层（Semantic Layer）+ Agent 编排层打通研究/风控/合规/交易孤岛。","quant_metrics":"2026.01 正式投产 Intelligence Hub；OpenAI 官方案例确认进入权益研究流程。","breakpoint":"无高质量语义层与数据血缘则 LLM 直连查库失效；未披露工时压缩比。","node_reasons":{"n2":"基于 Azure AI Foundry 搭建生产级安全沙盒与 Intelligence Hub（2026.01 上线）。","n5":"核心工程突破：实证大模型直连数据库必败，必须先建 Connected Intelligence 语义层（Semantic Layer）。","n8":"用 OpenAI Codex 通过内部黑客松快速构建权益研究工作流，打通研究/风控/合规/交易四类孤岛数据。","n9":"横向对比不同研究观点、拆解竞品线并刻意显式审查投资风险以避免信息茧房。"},"notable_points":"① 给出全行业最具工程含金量的避坑指南：没有统一业务语义层和数据血缘，直接把 LLM 接上 SQL 数据库一定会翻车。","sources":"OpenAI 官方客户案例 (openai.com)、Franklin Templeton 官网新闻稿","year":"2026"},{"id":"cppib","name":"CPP Investments (CPPIB)","track":"t1_longonly","path":"p1","transparency":"A","evidence":"L1","aum":"~$500B USD (~2,000人)","nodes":["n1","n2","n8","n9","n10"],"summary":"带 Verification Gates 的多Agent头对头实测 + LLM 评估投委会 (IC) 决策严谨度","breakthrough":"在持仓对账、业绩归因、关税情景推演三类核心任务上实测带验证门控的多 Agent；罕见在 n10 落地 LLM 分析投委会记录，评估委员是否真正压测了“承重假设”。","quant_metrics":"约 2,000 名员工高周活使用企业级 GenAI；完成 3 类核心买方任务多 Agent 对照实测。","breakpoint":"传统买方串行组织孤岛与持续智能 Agent 存在摩擦；尚处核心流程重构过渡期。","node_reasons":{"n1":"明确在持仓对账、业绩归因、关税情景三类核心买方任务上做“单次 Prompt vs 多 Agent”头对头实测。","n2":"核心架构设计 Verification Gates（验证门控），控制自组织多 Agent 的交付门槛。","n8":"跨 Agent 协同执行数据核对与宏观关税冲击测算。","n9":"交付人类复核前由多 Agent 自动执行自检与互检。","n10":"罕见创新：用 LLM 分析内部投委会（IC）会议记录，评估委员提问相关性与是否真正压测了“承重假设”。"},"notable_points":"① CPPIB 发表研究《If Everyone Has AI, Where Does Alpha Come From?》，指出“认知稀缺时代终结，Alpha 最终回归人类判断力与组织机制”；② 揭示传统买方串行组织孤岛与原生 Agent 持续智能的结构性冲突。","sources":"CPPIB 官网 (cppinvestments.com) 前 COO Jon Webster 实名文章","year":"2025–2026"},{"id":"statestreet","name":"State Street / SSGA (道富)","track":"t1_longonly","path":"p1","transparency":"A","evidence":"L1","aum":"~$4.7T+ (SSGA)","nodes":["n1","n2","n5","n8","n9"],"summary":"State Street Alpha AI 异常检测（误报降 80%–87%）+ AgenTx 工厂 + PDF 交易单自动核验","breakthrough":"在 Snowflake/Databricks 上运行 Alpha 平台异常检测与非结构化 PDF 交易单自动转核验记录，内部设 AgenTx 工厂；SSGA 主动投研明确拒绝黑箱 LLM 预测股价。","quant_metrics":"Alpha 数据平台 AI 异常检测将误报警报压降 80%–87%；数百名专职 AI 从业者。","breakpoint":"中后台托管数据自动化远超主动选股投研；主动端因因果可解释性不足严格锁死辅助层。","node_reasons":{"n1":"SSGA 主动投研明确设定三原则（经济逻辑清晰、可解释、稳健），拒绝黑箱 LLM 预测股价。","n2":"内部建立 AgenTx / AI Factories 治理工厂，由数百名专职 AI 从业者维护合规边界。","n5":"在 Snowflake / Databricks 上打通前台组合管理（Charles River）与中后台托管会计数据。","n8":"基于 Databricks 的 GenAI 工作流将非结构化 PDF 交易指令自动转化为经核验的股票交易记录。","n9":"Alpha 数据平台 AI 异常检测将误报警报（false data error alerts）压降 80%–87%。"},"notable_points":"① 误报警报压降 80%–87% 是超大型托管/被动资管中后台 ROI 最硬核的公开量化实证之一。","sources":"Snowflake 官方案例、State Street / SSGA 官网、BankingNewsAI","year":"2025–2026"},{"id":"vanguard","name":"Vanguard (先锋领航)","track":"t1_longonly","path":"p1","transparency":"A","evidence":"L1","aum":"~$10T+","nodes":["n1","n2","n5","n8"],"summary":"确定性投资引擎 + AWS Bedrock 生成式前端（零交易权）+ 外部 Agent 占官网流量 40–50%","breakthrough":"2025–2026 连续上线三款生产工具（Expert Insights / Digital Advisor AI 等），严守“确定性算法算账 + 生成式前端解释”架构；并披露外部 AI Agent 已占其官网总流量 40%–50%。","quant_metrics":"3 款正式产品上线（2025.5 / 2026.4 / 2026.9）；外部 AI Agent 占官网流量从 ~15% 升至 40%–50%。","breakpoint":"硬隔离禁止 Agent 触碰底层再平衡或交易执行，纯解释层定位。","node_reasons":{"n1":"极度克制的权限锁死：Agent 仅作解释与交互层，严禁触碰底层再平衡或交易算法。","n2":"基于 AWS Bedrock + Redshift 构建硬隔离安全边界，输出内容自动注入合规免责声明。","n5":"连接 Vanguard 专有组合规划知识与研究内容库。","n8":"标志性“确定性引擎 + 生成式前端”架构：后端由确定性投资组合模型精确算账，前端由 LLM 实时转译为客户可执行建议。"},"notable_points":"① 2026 年底披露一个极震撼的新现象：外部第三方 AI Agent 与爬虫已占 Vanguard 官网总流量的 40%–50%（年初仅 ~15%），倒逼传统资管巨头全面重构面向机器可读的官网与数据接口。","sources":"Vanguard 官网新闻稿、ZenML AWS 架构复盘","year":"2025–2026"},{"id":"calpers","name":"CalPERS (加州公务员养老金)","track":"t1_longonly","path":"p1","transparency":"B","evidence":"L1","aum":"~$500B+","nodes":["n1","n2","n5"],"summary":"官方披露封闭云工具 PERSy / PEARL Bot / INVO Research Tool（缺架构与量化实效）","breakthrough":"加州政府官网披露三款内部封闭环境+HITL 工具，2026.04 更新代理投票指引对 AI 治理失职董事投反对票。","quant_metrics":"未公开多步 Agent 编排或量化提效指标。","breakpoint":"停留在封闭文档助手与治理政策层。","node_reasons":{"n1":"【① 目标与边界】加州政府官网披露三款内部封闭环境+HITL 工具，2026.04 更新代理投票指引对 AI 治理失职董事投反对票。","n2":"【② Harness · 运行框架】加州政府官网披露三款内部封闭环境+HITL 工具，2026.04 更新代理投票指引对 AI 治理失职董事投反对票。","n5":"【⑤ 投研知识与资料】加州政府官网披露三款内部封闭环境+HITL 工具，2026.04 更新代理投票指引对 AI 治理失职董事投反对票。"},"notable_points":"透明度为 B 类（L1）；量化/规模现状：未公开多步 Agent 编排或量化提效指标。；核心边界：停留在封闭文档助手与治理政策层。","sources":"CalPERS / ca.gov 官方披露","year":"2025–2026"},{"id":"temasek","name":"Temasek (淡马锡)","track":"t1_longonly","path":"p1","transparency":"B","evidence":"L1","aum":"~$300B USD","nodes":["n5","n6","n9"],"summary":"全员多模型环境 + 投委会盲点提示 AI 助手 + Aicadium 生态赋能","breakthrough":"Temasek Review 披露投委会配备专用 AI 助手提供独立视角并提示盲点；计划将 AI 资产占比提至 2031 年 10%–15%。","quant_metrics":"未披露底层工具链（MCP/数据库）及量化 ROI。","breakpoint":"工程与数据管道细节未公开。","node_reasons":{"n5":"【⑤ 投研知识与资料】Temasek Review 披露投委会配备专用 AI 助手提供独立视角并提示盲点；计划将 AI 资产占比提至 2031 年 10%–15%。","n6":"【⑥ 大模型（大脑）】Temasek Review 披露投委会配备专用 AI 助手提供独立视角并提示盲点；计划将 AI 资产占比提至 2031 年 10%–15%。","n9":"【⑨ 交付研究结果与证据 + 自主筛查】Temasek Review 披露投委会配备专用 AI 助手提供独立视角并提示盲点；计划将 AI 资产占比提至 2031 年 10%–15%。"},"notable_points":"透明度为 B 类（L1）；量化/规模现状：未披露底层工具链（MCP/数据库）及量化 ROI。；核心边界：工程与数据管道细节未公开。","sources":"Temasek Review 官方年报","year":"2025–2026"},{"id":"gic","name":"GIC (新加坡政府投资公司)","track":"t1_longonly","path":"p1","transparency":"B","evidence":"L1","aum":"~$800B+ (估)","nodes":["n2","n5"],"summary":"内部部署 ChatGIC、AI Research Assistants 与 IIG 数据科学团队","breakthrough":"官网披露内部安全助手与 IIG 跨公私募 NLP 分析，且为 Anthropic 重要投资方。","quant_metrics":"未公开多 Agent 编排架构或提效指标。","breakpoint":"内部生产细节高度保密。","node_reasons":{"n2":"【② Harness · 运行框架】官网披露内部安全助手与 IIG 跨公私募 NLP 分析，且为 Anthropic 重要投资方。","n5":"【⑤ 投研知识与资料】官网披露内部安全助手与 IIG 跨公私募 NLP 分析，且为 Anthropic 重要投资方。"},"notable_points":"透明度为 B 类（L1）；量化/规模现状：未公开多 Agent 编排架构或提效指标。；核心边界：内部生产细节高度保密。","sources":"GIC 官网 (gic.com.sg)","year":"2025–2026"},{"id":"trowe","name":"T. Rowe Price (普徕仕)","track":"t1_longonly","path":"p1","transparency":"B","evidence":"L1","aum":"~$1.6T+","nodes":["n5","n8"],"summary":"Chat.TRP 与 Investment AI Solutions Group，指出 Agent 耗 Token 为普通查询 10–100x","breakthrough":"从 Investor Copilot 演进为 Chat.TRP，用 LLM 评估软件股抗 AI 颠覆能力。","quant_metrics":"披露 Agentic AI 消耗 Token 约为普通查询的 10x–100x；缺生产提效数据。","breakpoint":"公开信息偏战略叙事与聊天平台。","node_reasons":{"n5":"【⑤ 投研知识与资料】从 Investor Copilot 演进为 Chat.TRP，用 LLM 评估软件股抗 AI 颠覆能力。","n8":"【⑧ 工具与检查循环】从 Investor Copilot 演进为 Chat.TRP，用 LLM 评估软件股抗 AI 颠覆能力。"},"notable_points":"透明度为 B 类（L1）；量化/规模现状：披露 Agentic AI 消耗 Token 约为普通查询的 10x–100x；缺生产提效数据。；核心边界：公开信息偏战略叙事与聊天平台。","sources":"T. Rowe Price 官网","year":"2025–2026"},{"id":"invesco","name":"Invesco (景顺)","track":"t1_longonly","path":"p1","transparency":"B","evidence":"L2","aum":"~$1.8T+","nodes":["n2","n5"],"summary":"IVYGPT 企业级平台 + Personalised Investor Engine","breakthrough":"将内部 IVYGPT 扩展为全球企业平台，未公开投研多 Agent 细节。","quant_metrics":"无公开投研量化指标。","breakpoint":"工程架构与投研实效未披露。","node_reasons":{"n2":"【② Harness · 运行框架】将内部 IVYGPT 扩展为全球企业平台，未公开投研多 Agent 细节。","n5":"【⑤ 投研知识与资料】将内部 IVYGPT 扩展为全球企业平台，未公开投研多 Agent 细节。"},"notable_points":"透明度为 B 类（L2）；量化/规模现状：无公开投研量化指标。；核心边界：工程架构与投研实效未披露。","sources":"公开行业媒体","year":"2025–2026"},{"id":"fidelity","name":"Fidelity (富达投资/国际)","track":"t1_longonly","path":"p1","transparency":"B","evidence":"L2","aum":"~$5.8T 资管","nodes":["n2","n8"],"summary":"FCAT 研发多 Agent 与评估护栏，对外极度保密无公开命名投研 Agent","breakthrough":"招聘与 FINOS 开源生态显露其重投上下文管理、PII 脱敏与多 Agent 评估护栏。","quant_metrics":"无官方公开命名产品或提效数字。","breakpoint":"对外高度保密。","node_reasons":{"n2":"【② Harness · 运行框架】招聘与 FINOS 开源生态显露其重投上下文管理、PII 脱敏与多 Agent 评估护栏。","n8":"【⑧ 工具与检查循环】招聘与 FINOS 开源生态显露其重投上下文管理、PII 脱敏与多 Agent 评估护栏。"},"notable_points":"透明度为 B 类（L2）；量化/规模现状：无官方公开命名产品或提效数字。；核心边界：对外高度保密。","sources":"FCAT 公开动态 / 行业媒体","year":"2025–2026"},{"id":"wellington","name":"Wellington Management (威灵顿)","track":"t1_longonly","path":"p1","transparency":"B","evidence":"L2","aum":"~$1.2T+","nodes":["n1","n2","n5"],"summary":"高频发声倡导 MCP/A2A、数据隔离与研究员转型“Agent 编排者”","breakthrough":"思想领导力强，明确提出 HITL 防幻觉与数据 Ring-fencing。","quant_metrics":"内部自研工具链与指标完全保密。","breakpoint":"仅公开洞察，无工程实证。","node_reasons":{"n1":"【① 目标与边界】思想领导力强，明确提出 HITL 防幻觉与数据 Ring-fencing。","n2":"【② Harness · 运行框架】思想领导力强，明确提出 HITL 防幻觉与数据 Ring-fencing。","n5":"【⑤ 投研知识与资料】思想领导力强，明确提出 HITL 防幻觉与数据 Ring-fencing。"},"notable_points":"透明度为 B 类（L2）；量化/规模现状：内部自研工具链与指标完全保密。；核心边界：仅公开洞察，无工程实证。","sources":"Wellington 官网洞察","year":"2025–2026"},{"id":"bailliegifford","name":"Baillie Gifford (柏基)","track":"t1_longonly","path":"p1","transparency":"B","evidence":"L1","aum":"~$280B–$300B","nodes":["n1","n3"],"summary":"重仓 AI 产业研究，内部采取自下而上分散试错 + 人工监督文化","breakthrough":"发表深度 AI Agent 产业瓶颈研究，内部不搞僵化一刀切。","quant_metrics":"无内部工具架构或数据披露。","breakpoint":"无工程披露。","node_reasons":{"n1":"【① 目标与边界】发表深度 AI Agent 产业瓶颈研究，内部不搞僵化一刀切。","n3":"【③ AGENTS.md · 工作规则】发表深度 AI Agent 产业瓶颈研究，内部不搞僵化一刀切。"},"notable_points":"透明度为 B 类（L1）；量化/规模现状：无内部工具架构或数据披露。；核心边界：无工程披露。","sources":"Baillie Gifford 官网","year":"2025–2026"},{"id":"adia","name":"ADIA (阿布扎比投资局)","track":"t1_longonly","path":"p1","transparency":"B","evidence":"L1","aum":"~$1.0T+ (估)","nodes":["n2","n8"],"summary":"ADIA Lab 共建多 Agent 测试沙盒与 Climate Co-Pilot，主基金黑箱","breakthrough":"独立研究实体 ADIA Lab 与 LIST 共建多 Agent 沙盒，学术开放度极高。","quant_metrics":"主基金核心生产系统无公开数据。","breakpoint":"研究机构开放、主基金完全黑箱。","node_reasons":{"n2":"【② Harness · 运行框架】独立研究实体 ADIA Lab 与 LIST 共建多 Agent 沙盒，学术开放度极高。","n8":"【⑧ 工具与检查循环】独立研究实体 ADIA Lab 与 LIST 共建多 Agent 沙盒，学术开放度极高。"},"notable_points":"透明度为 B 类（L1）；量化/规模现状：主基金核心生产系统无公开数据。；核心边界：研究机构开放、主基金完全黑箱。","sources":"ADIA Lab 官网","year":"2025–2026"},{"id":"capitalgroup","name":"Capital Group (资本集团)","track":"t1_longonly","path":"p1","transparency":"C","evidence":"L2","aum":"~$2.8T+","nodes":[],"summary":"仅对外发投顾提示词库与第三方工具指南，内部投研 Agent 纯黑箱","breakthrough":"无公开内部投研 Agent 披露。","quant_metrics":"无。","breakpoint":"纯黑箱（其前明星 PM Alex Popa 离职创办了 Poesis）。","node_reasons":{},"notable_points":"透明度为 C 类（L2）；量化/规模现状：无。；核心边界：纯黑箱（其前明星 PM Alex Popa 离职创办了 Poesis）。","sources":"Capital Group 官网","year":"2025–2026"},{"id":"otpp","name":"OTPP (安大略教师养老金)","track":"t1_longonly","path":"p1","transparency":"C","evidence":"L1","aum":"~C$255B+","nodes":[],"summary":"通过 TVG 投资 Anthropic / Harvey / Quantexa，内部零披露","breakthrough":"一级市场积极布局 AI 底座并看好 MCP，无内部生产 Agent 披露。","quant_metrics":"无。","breakpoint":"内部投研纯黑箱。","node_reasons":{},"notable_points":"透明度为 C 类（L1）；量化/规模现状：无。；核心边界：内部投研纯黑箱。","sources":"OTPP 官网","year":"2025–2026"},{"id":"efund","name":"易方达基金 (EFundGPT)","track":"t1_longonly","path":"p1","transparency":"A","evidence":"L2","aum":"中国最大公募 (~2万亿RMB+)","nodes":["n2","n4","n5","n8","n9"],"summary":"自研 EFundGPT 智能研究员多 Agent 平台，财报发布后几分钟内自动产出结构化业绩点评初稿","breakthrough":"构建私有化隔离底座与多专项子 Agent 协同，覆盖信息收集、财报解析、业绩点评初稿、分析洞察与风控复盘全链路。","quant_metrics":"财报发布后几分钟内自动生成结构化业绩点评初稿；累计解析海量内外部研报。","breakpoint":"明确人机协同边界，AI 定位为强力助教而非最终决策替身。","node_reasons":{"n2":"自建私有化安全隔离底座，确保敏感内部研报与持仓数据不出内网。","n4":"EFundGPT 由多个专项子 Agent 协同（数据搜集、财务分析、业绩点评、风控复盘）。","n5":"累计解析海量内外部研报与公告构建投研知识库。","n8":"自动提取财报数据并结构化入库。","n9":"上市公司发布财报后几分钟内自动生成结构化业绩点评初稿，大幅拉高投研响应速度。"},"notable_points":"① 代表中国头部公募（易方达、华夏、广发、南方、富国等）在 2025–2026 的典型落地路径：优先私有化部署 + 财报季业绩点评初稿自动化，明确 AI 是“强力助教”而非决策替身。","sources":"证券时报 (stcn.com) / 公开行业报道 (2025–2026)","year":"2025–2026"},{"id":"cn_mutuals","name":"华夏 / 广发 / 南方 / 富国基金","track":"t1_longonly","path":"p1","transparency":"B","evidence":"L2","aum":"中国头部公募矩阵","nodes":["n2","n5","n8"],"summary":"推进私有化大模型 + RAG 知识库向投研全员渗透，覆盖财报拆解、公告研读与因子挖掘","breakthrough":"强调敏感投研底稿与持仓不出内网，构建公开披露与内部底稿分级隔离底座。","quant_metrics":"头部非货公募普遍实现投研全员渗透，但未公开具体单任务提效数字。","breakpoint":"公开架构细节弱于海外 NBIM / BlackRock。","node_reasons":{"n2":"【② Harness · 运行框架】强调敏感投研底稿与持仓不出内网，构建公开披露与内部底稿分级隔离底座。","n5":"【⑤ 投研知识与资料】强调敏感投研底稿与持仓不出内网，构建公开披露与内部底稿分级隔离底座。","n8":"【⑧ 工具与检查循环】强调敏感投研底稿与持仓不出内网，构建公开披露与内部底稿分级隔离底座。"},"notable_points":"透明度为 B 类（L2）；量化/规模现状：头部非货公募普遍实现投研全员渗透，但未公开具体单任务提效数字。；核心边界：公开架构细节弱于海外 NBIM / BlackRock。","sources":"财联社 / 36氪 / 公开行业报道 (2025–2026)","year":"2025–2026"},{"id":"balyasny","name":"Balyasny (BAM / BAMAgent)","track":"t2_multistrat","path":"p1","transparency":"A","evidence":"L1","aum":"~$22B+ (200+团队)","nodes":["n2","n4","n6","n8","n9","n10"],"summary":"行业最透明多策略标杆：BAMAgent 97% 采用率、三模型路由、80+库、12-Agent 并购套利 ICML 论文与 12+维 Eval","breakthrough":"CAIO Charlie Flanagan 领衔自研 BAMAgent，路由 OpenAI/Claude/Gemini 接入 80+ 内部库，采用率升至 97%（300+ 持续运行 Agent）；2026.07 发表 ICML 论文公开 12-Agent 并购套利流水线（跨 42 国 400+ 案回测 Brier 0.151，领先市场隐含概率 24%）；数千历史真实任务做 12+ 维 Eval。","quant_metrics":"全司采用率 97%；Claude 金融任务成功率 89.4%（前代 86.1%）；并购套利 3–5 天→30 分钟；央行解析 2 天→30 分钟；并购回测领先市场概率 24%、领先 XGBoost 19%。","breakpoint":"联邦式隔离沙盒防 Pod 泄密；强制人工复核，未放权自动下单。","node_reasons":{"n2":"自研联邦式执行框架 BAMAgent，中央团队管安全围栏与最小权限，200+ 投资团队在严格数据隔离沙盒内本地定制。","n4":"2026.07 ICML 投稿论文公开 12-Agent 并购套利流水线（拆分为反垄断、融资风险、历史判例、催化剂等专有子 Agent），把 3–5 天工作压至 ~30 分钟。","n6":"全行业最清晰的三巨头多模型路由：OpenAI（GPT-5.4/5.5 推理与编程）+ Anthropic（Claude 长周期复杂任务）+ Google Cloud Gemini（2026.10 官宣，大吞吐文档与多模态图表）。","n8":"企业级隔离层直连 80+ 内部金融数据库、实时行情源、财报电话会与专家纪要。","n9":"并购套利 12-Agent 在 42 国 400+ 笔大盘并购回测中 Brier 分数 0.151，领先市场隐含概率 24%、领先 XGBoost 19%。","n10":"拿数千个带可验证结果的真实历史金融任务建 12+ 维 Eval 评测考场（Claude 成功率从 86.1% 升至 89.4% 才获准切入生产），强制人工复核。"},"notable_points":"① 全司采用率从早期 ~80% 飙升至 97%（300+ 持续运行 Agent），是目前公开透明度最高的多策略 Pod Shop；② 首席 AI 官 Charlie Flanagan 名言：“金融 AI 安全是运营模式与产品问题，而非单纯选模型问题”；③ 提出从 AI \u0027do search\u0027 迈向 \u0027do work\u0027 的行业分水岭。","sources":"Anthropic / OpenAI / Google Cloud (2026.10) 联合案例、ICML 论文 (2026.07)、BI","year":"2025–2026"},{"id":"citadel","name":"Citadel / Citadel Securities","track":"t2_multistrat","path":"p1","transparency":"A","evidence":"L1","aum":"~$65B+","nodes":["n2","n8","n9"],"summary":"研究 Agent 将硕博级论文复现从 6–8 周压至 2–3 小时 + 极严容器沙盒 + 能源气象另类数据","breakthrough":"Ken Griffin 披露 Agentic 框架自动完成论文拆解、查错、写码与样本外测试（6–8 周→2–3 小时）；基本面团队测试 AI 分身做另类数据筛查；Citadel Securities 设扁平 MTS 中央应用 AI 团队。","quant_metrics":"硕博级金融论文复现与样本外测试耗时 6–8 周 → 2–3 小时。","breakpoint":"代理 CTO Andrew Janian 指出瓶颈已转向高压运行时正确性与容错边界；Pod 极严隔离，2026.08 遭 AI Vishing 钓鱼倒逼零信任升级。","node_reasons":{"n2":"代理 CTO Andrew Janian 强调极严容器化与周边控制，杜绝 Agent 在授权沙盒外运行或向外部模型泄露专有策略；Citadel Securities 设扁平 MTS 中央应用 AI 团队统一底座。","n8":"Ken Griffin 公开披露研究 Agent 自动完成硕/博级金融论文拆解、统计查错、写代码与样本外回测，将 6–8 周工作压缩至 2–3 小时。","n9":"基本面股票团队部署专用 AI“分身（Clones）”，在交付前对卫星/信用卡/网页流量等另类数据做异常筛查并对投资假设做反向压力测试。"},"notable_points":"① 2026 年 8 月与 Point72、Millennium、Two Sigma 同期遭遇协同 AI 语音克隆钓鱼（Vishing）攻击，引发华尔街零信任与带外验证大升级；② 代理 CTO 指出软件工程瓶颈已从“写代码”转移至高压运行时正确性与容错边界；③ Citadel Securities 已开始向机构客户输出安全沙盒与交易/研究 Agent 建设经验。","sources":"Ken Griffin 公开访谈、Citadel 2026 工程博客、Hedgeweek / BI","year":"2025–2026"},{"id":"millennium","name":"Millennium Management (千禧年)","track":"t2_multistrat","path":"p1","transparency":"A","evidence":"L2","aum":"~$95B+ (7,000+人)","nodes":["n2","n6","n9"],"summary":"面向 7,000+ 员工推出“Digital Twins（数字孪生）”个人 Agent（试点日活 97%）+ 独立 AI Lab","breakthrough":"每人配独立隔离运行环境、细粒度权限与独立审计日志的 Digital Twin，经企业邮件/IM 协同承担研报汇编、会前准备与隔夜扫屏，同时与 OpenAI 深化合作。","quant_metrics":"覆盖 7,000+ 员工；150+ 试点组日活参与度 97%。","breakpoint":"明确严禁 Digital Twin 代做投资或业务决策；Pod 独立核算结构下核心策略高度分散。","node_reasons":{"n2":"为 7,000+ 员工部署“Digital Twins（数字孪生）”个人 Agent，每人分配独立隔离环境、细粒度权限与独立审计日志。","n6":"设立专属内部 AI 实验室测试前沿模型，并与 OpenAI 达成多年度深度合作。","n9":"通过企业邮件与 IM 像人类同事一样主动承担研报汇编、会前准备、收件箱分诊与隔夜新闻扫描（试点日活 97%）。"},"notable_points":"① 明确严禁 Digital Twin 代表员工做任何投资或业务决策，凸显 $95B+ Pod Shop 极严的治理红线；② 2026 年 8 月同样位列华尔街 AI 语音克隆钓鱼（Vishing）攻击目标名单。","sources":"Business Insider 深度报道 (2026)、Millennium 官网、Hedgeweek","year":"2026"},{"id":"point72","name":"Point72 / Cubist","track":"t2_multistrat","path":"p1","transparency":"A","evidence":"L1","aum":"~$35B+","nodes":["n2","n5","n7","n8"],"summary":"Pod 隔离 RAG 与 IAC 信号管道 + 2026.11 标志性 Cubist 编码 Agent 窃密诉讼（4,117 次查询蒸馏模型）","breakthrough":"自建 GPU/ML CI/CD 底座与 Pod 级权限隔离；2026.11 康涅狄格州诉状（Cubist v. Xin Jin）一手实证全员深度使用 Claude Code/Codex，并暴露员工用 Agent 跨 14 个团队代码库把私有模型“蒸馏”为 Markdown 带走的新型威胁，倒逼 Prompt 级全量遥测审计。","quant_metrics":"诉状披露单名研究员 4 个月内执行 4,117 次查询 / 2,416 次会话跨 14 个团队库（涉案递延奖金 \u003e$3,000 万）。（注：其 $3B+ Turion 是人类管理的 AI 主题股基金）","breakpoint":"暴露 Pod Shop 致命痛点——编码 Agent 语义蒸馏泄密与内部 IP 边界失控风险。","node_reasons":{"n2":"Cubist 全面部署企业级 Claude Code/Codex 及底层 Prompt 级全量遥测监控审计系统，严控跨库权限边界。","n5":"严格按 Pod 切分生产级 RAG 数据权限，解决多策略平台内部的 IP 归属与跨组泄露担忧。","n7":"自建大规模分布式 GPU/ML 算力观测与模型 CI/CD 训练底座。","n8":"内部 Alpha 捕获（IAC）管道用序列模型/图神经网络/LLM 将非结构化文本与另类数据转为量化信号。"},"notable_points":"① 【2026.11 全行业最轰动 IP 诉讼：Cubist v. Xin Jin】诉状披露前首席量化研究员在 4 个月内用公司配发的 Claude Code/Codex 执行 4,117 次查询 / 2,416 次会话，跨 14 个团队代码库把同事私有模型“蒸馏”为 Markdown 带走（涉案递延奖金争议 \u003e$3,000 万），宣告买方泄密进入“Agent 语义蒸馏”时代；② 注意甄别：Point72 旗下规模破 $30 亿的 Turion 是人类管理的 AI 主题科技股基金，并非 AI Agent 自动交易基金。","sources":"康涅狄格州高等法院诉状 (2026.11)、Point72 官网、HedgeCo / eFinancialCareers","year":"2026"},{"id":"marshallwace","name":"Marshall Wace","track":"t2_multistrat","path":"p1","transparency":"A","evidence":"L1","aum":"~$70B+","nodes":["n5","n8","n9"],"summary":"经典 TOPS Alpha Capture 向 Context-Enriched Agentic RAG 与多智能体财报冲击预测演进","breakthrough":"联合创始人 Sir Paul Marshall 披露在人机融合框架下，用多智能体自动合成隔夜卖方研报与社媒情绪，预测财报后价格冲击并接入 TOPS 引擎。","quant_metrics":"未公开单指标提效百分比，确认大规模用于隔夜非结构化文本处理。","breakpoint":"卖方研报日益被 AI 灌水导致信噪比下降，需严防多智能体反馈循环引发交易拥挤。","node_reasons":{"n5":"【⑤ 投研知识与资料】联合创始人 Sir Paul Marshall 披露在人机融合框架下，用多智能体自动合成隔夜卖方研报与社媒情绪，预测财报后价格冲击并接入 TOPS 引擎。","n8":"【⑧ 工具与检查循环】联合创始人 Sir Paul Marshall 披露在人机融合框架下，用多智能体自动合成隔夜卖方研报与社媒情绪，预测财报后价格冲击并接入 TOPS 引擎。","n9":"【⑨ 交付研究结果与证据 + 自主筛查】联合创始人 Sir Paul Marshall 披露在人机融合框架下，用多智能体自动合成隔夜卖方研报与社媒情绪，预测财报后价格冲击并接入 TOPS 引擎。"},"notable_points":"透明度为 A 类（L1）；量化/规模现状：未公开单指标提效百分比，确认大规模用于隔夜非结构化文本处理。；核心边界：卖方研报日益被 AI 灌水导致信噪比下降，需严防多智能体反馈循环引发交易拥挤。","sources":"Sir Paul Marshall 访谈、AI4F 技术发表、BI / AI Street","year":"2025–2026"},{"id":"walleye","name":"Walleye Capital","track":"t2_multistrat","path":"p1","transparency":"A","evidence":"L2","aum":"~$8B+","nodes":["n2","n3","n8"],"summary":"CEO 强制推行内部 AI 工作流“The Borg”覆盖财报与每日决策日志，但 2026.10 仍遭拥挤度剧烈回撤","breakthrough":"CEO Will England 全员信强制普及 LLM，构建“The Borg”覆盖财报解析、会议转写、每日投资决策日志、写码与风控。","quant_metrics":"实现全员强制渗透；2026.10 因拥挤 AI/科技股多空回撤被迫重组股票多空团队。","breakpoint":"经典反面警示：内部重度用 AI 提效无法替代组合拥挤度风控。","node_reasons":{"n2":"【② Harness · 运行框架】CEO Will England 全员信强制普及 LLM，构建“The Borg”覆盖财报解析、会议转写、每日投资决策日志、写码与风控。","n3":"【③ AGENTS.md · 工作规则】CEO Will England 全员信强制普及 LLM，构建“The Borg”覆盖财报解析、会议转写、每日投资决策日志、写码与风控。","n8":"【⑧ 工具与检查循环】CEO Will England 全员信强制普及 LLM，构建“The Borg”覆盖财报解析、会议转写、每日投资决策日志、写码与风控。"},"notable_points":"透明度为 A 类（L2）；量化/规模现状：实现全员强制渗透；2026.10 因拥挤 AI/科技股多空回撤被迫重组股票多空团队。；核心边界：经典反面警示：内部重度用 AI 提效无法替代组合拥挤度风控。","sources":"Will England 公开信/播客、Investing.com / HedgeCo (2025–2026)","year":"2025–2026"},{"id":"qrt","name":"Qube Research \u0026 Technologies (QRT)","track":"t2_multistrat","path":"p1","transparency":"B","evidence":"L2","aum":"\u003e$35B","nodes":["n7","n8"],"summary":"中高频系统化多策略巨头，设 QRT Labs 重投 GPU/ML，但 Agent 架构不透明","breakthrough":"与牛剑/帝国理工共建 QRT Labs，重仓算力与深度学习，但对外极度克制。","quant_metrics":"AUM 破 $350 亿；无公开 Agent 提效指标。","breakpoint":"架构高度保密。","node_reasons":{"n7":"【⑦ 后训练调优 / 专有模型】与牛剑/帝国理工共建 QRT Labs，重仓算力与深度学习，但对外极度克制。","n8":"【⑧ 工具与检查循环】与牛剑/帝国理工共建 QRT Labs，重仓算力与深度学习，但对外极度克制。"},"notable_points":"透明度为 B 类（L2）；量化/规模现状：AUM 破 $350 亿；无公开 Agent 提效指标。；核心边界：架构高度保密。","sources":"Hedgeweek / 行业媒体","year":"2025–2026"},{"id":"schonfeld","name":"Schonfeld Strategic Advisors","track":"t2_multistrat","path":"p1","transparency":"C","evidence":"L3","aum":"~$13B+","nodes":[],"summary":"侧重外部 SMA 与量化 Pod 扩张，未公开内部 AI Agent 架构","breakthrough":"无公开披露。","quant_metrics":"无。","breakpoint":"纯黑箱。","node_reasons":{},"notable_points":"透明度为 C 类（L3）；量化/规模现状：无。；核心边界：纯黑箱。","sources":"行业公开检索","year":"2026"},{"id":"exoduspoint","name":"ExodusPoint","track":"t2_multistrat","path":"p1","transparency":"C","evidence":"L3","aum":"~$11B+","nodes":[],"summary":"严控回撤与风险自动化，未查到专属 LLM/Agent 生产披露","breakthrough":"无公开披露。","quant_metrics":"无。","breakpoint":"纯黑箱。","node_reasons":{},"notable_points":"透明度为 C 类（L3）；量化/规模现状：无。；核心边界：纯黑箱。","sources":"行业公开检索","year":"2026"},{"id":"verition","name":"Verition Fund Management","track":"t2_multistrat","path":"p1","transparency":"C","evidence":"L3","aum":"~$10B+","nodes":[],"summary":"侧重多资产 Pod 扩张，内部 AI 工具处于黑箱状态","breakthrough":"无公开披露。","quant_metrics":"无。","breakpoint":"纯黑箱。","node_reasons":{},"notable_points":"透明度为 C 类（L3）；量化/规模现状：无。；核心边界：纯黑箱。","sources":"行业公开检索","year":"2026"},{"id":"jain_squarepoint","name":"Jain Global / Squarepoint / Taula / Eisler / Capstone / LMR / Cinctive","track":"t2_multistrat","path":"p1","transparency":"C","evidence":"L3","aum":"一线多策略/量化新贵矩阵","nodes":[],"summary":"均属高度保密的新锐/二线多策略与统计套利巨头，遵循“内部代码/另类数据辅助 + 中央风控否决”范式，无公开自研 Agent 细节","breakthrough":"未查到具体自研 LLM Agent 架构与量化提效公开披露。","quant_metrics":"无公开数字。","breakpoint":"纯黑箱，严控无约束自动交易。","node_reasons":{},"notable_points":"透明度为 C 类（L3）；量化/规模现状：无公开数字。；核心边界：纯黑箱，严控无约束自动交易。","sources":"AIMA / JPM Capital Advisory / 行业检索 (2025–2026)","year":"2025–2026"},{"id":"bireme","name":"Bireme Capital","track":"t3_equity","path":"p25","transparency":"A","evidence":"L1","aum":"精品价值基金","nodes":["n2","n3","n4","n8"],"summary":"2026.11 Q3 致投资者信《Going AI-Native》披露两位联创全天泡在 Claude Code/Codex 重构全公司","breakthrough":"零大 IT 团队，直接用 Claude Code 与 Codex 从零搭建内部专属股票研究平台，并用自主 Agent 流水线执行全球初筛、财务核对、起草法务合同与日常运营（同时宏观上做空 AI 算力硬件）。","quant_metrics":"两位联创绝大部分工作时间运行于 Claude Code/Codex，极小团队覆盖全球多空基本面。","breakpoint":"依赖外部前沿编程 Agent；最终估值安全边际与逆向做空判断 100% 归合伙人。","node_reasons":{"n2":"不养大 IT 团队，直接以 Claude Code 与 Codex 作为全公司投研与运营的通用 Harness 操作系统。","n3":"两位联合创始人亲自把基本面价值选股与运营规范沉淀进 Agent 日常工作流。","n4":"用编程 Agent 从零自建内部专属股票研究平台，并自动化法务合同与投资者信起草。","n8":"自主 Agent 流水线执行全球标的初筛与财务数据核对。"},"notable_points":"① 2026.11.18 Q3 致投资者信《Going AI-Native》极具戏剧张力：两位联创全天泡在 Claude Code/Codex 里享受极致杠杆，但宏观组合却在逆向做空 AI 算力硬件（提出“AI 炼金术士谬误”）；② 是中小精品基金与个人分析师零门槛复刻的绝佳样本。","sources":"Bireme Capital Q3 2026 致投资者信 (biremecapital.com, 2026.11.18)","year":"2026"},{"id":"coatue","name":"Coatue Management","track":"t3_equity","path":"p1","transparency":"A","evidence":"L1","aum":"~$50B+","nodes":["n2","n5","n8","n9"],"summary":"自研投研底座 Mosaic + 年投数千万美元于数据科学与多步 Agentic 跨源交叉验证","breakthrough":"将内部投研操作系统 Mosaic 与专职数据科学团队融合，自动解析多语种公告、另类数据与专家纪要，并与 FactSet/Bloomberg/内部 SQL 交叉核验。","quant_metrics":"年投数千万美元于数据科学与 AI 工程团队；未公布单任务提效百分比。","breakpoint":"固定研发成本高昂，坚持 Human-in-the-Loop 严控最终阿尔法质量。","node_reasons":{"n2":"【② Harness · 运行框架】将内部投研操作系统 Mosaic 与专职数据科学团队融合，自动解析多语种公告、另类数据与专家纪要，并与 FactSet/Bloomberg/内部 SQL 交叉核验。","n5":"【⑤ 投研知识与资料】将内部投研操作系统 Mosaic 与专职数据科学团队融合，自动解析多语种公告、另类数据与专家纪要，并与 FactSet/Bloomberg/内部 SQL 交叉核验。","n8":"【⑧ 工具与检查循环】将内部投研操作系统 Mosaic 与专职数据科学团队融合，自动解析多语种公告、另类数据与专家纪要，并与 FactSet/Bloomberg/内部 SQL 交叉核验。","n9":"【⑨ 交付研究结果与证据 + 自主筛查】将内部投研操作系统 Mosaic 与专职数据科学团队融合，自动解析多语种公告、另类数据与专家纪要，并与 FactSet/Bloomberg/内部 SQL 交叉核验。"},"notable_points":"透明度为 A 类（L1）；量化/规模现状：年投数千万美元于数据科学与 AI 工程团队；未公布单任务提效百分比。；核心边界：固定研发成本高昂，坚持 Human-in-the-Loop 严控最终阿尔法质量。","sources":"Coatue 官网、C:/Takes 报告与高管访谈","year":"2025–2026"},{"id":"viking","name":"Viking Global","track":"t3_equity","path":"p1","transparency":"B","evidence":"L2","aum":"~$45B+","nodes":["n5","n8"],"summary":"严守人类基本面估值纪律，辅以数据科学与另类数据 Overlay","breakthrough":"内部有数据科学辅助，但无公开 LLM Agent 架构。","quant_metrics":"无公开指标。","breakpoint":"核心研究保密。","node_reasons":{"n5":"【⑤ 投研知识与资料】内部有数据科学辅助，但无公开 LLM Agent 架构。","n8":"【⑧ 工具与检查循环】内部有数据科学辅助，但无公开 LLM Agent 架构。"},"notable_points":"透明度为 B 类（L2）；量化/规模现状：无公开指标。；核心边界：核心研究保密。","sources":"公开行业媒体","year":"2025–2026"},{"id":"maverick","name":"Maverick Capital","track":"t3_equity","path":"p1","transparency":"B","evidence":"L3","aum":"~$10B+","nodes":["n5","n8"],"summary":"深厚消费另类数据与量化基本面积淀，无 LLM Agent 架构公开","breakthrough":"传统另类数据强，但无公开 Agent 细节。","quant_metrics":"无。","breakpoint":"内部保密。","node_reasons":{"n5":"【⑤ 投研知识与资料】传统另类数据强，但无公开 Agent 细节。","n8":"【⑧ 工具与检查循环】传统另类数据强，但无公开 Agent 细节。"},"notable_points":"透明度为 B 类（L3）；量化/规模现状：无。；核心边界：内部保密。","sources":"行业综述","year":"2025–2026"},{"id":"thirdpoint","name":"Third Point","track":"t3_equity","path":"p1","transparency":"B","evidence":"L2","aum":"~$11B+","nodes":["n2"],"summary":"一级市场投资 Agent 安全治理 (Zenity)，内部投研 Agent 未披露","breakthrough":"通过 Third Point Ventures 布局 AI Agent 安全层，内部工具未公开。","quant_metrics":"无。","breakpoint":"内部黑箱。","node_reasons":{"n2":"【② Harness · 运行框架】通过 Third Point Ventures 布局 AI Agent 安全层，内部工具未公开。"},"notable_points":"透明度为 B 类（L2）；量化/规模现状：无。；核心边界：内部黑箱。","sources":"公开融资与媒体","year":"2025–2026"},{"id":"pershing","name":"Pershing Square","track":"t3_equity","path":"p1","transparency":"B","evidence":"L2","aum":"~$18B+","nodes":[],"summary":"战略投资法律 AI (Legora) 并重仓科技股，内部投研 Agent 未公开","breakthrough":"重仓 AI 应用层，无内部 Agent 披露。","quant_metrics":"无。","breakpoint":"内部黑箱。","node_reasons":{},"notable_points":"透明度为 B 类（L2）；量化/规模现状：无。；核心边界：内部黑箱。","sources":"公开媒体","year":"2025–2026"},{"id":"lonepine","name":"Lone Pine Capital","track":"t3_equity","path":"p1","transparency":"C","evidence":"L3","aum":"~$16B+","nodes":[],"summary":"无内部 AI Agent 公开披露","breakthrough":"无。","quant_metrics":"无。","breakpoint":"纯黑箱。","node_reasons":{},"notable_points":"透明度为 C 类（L3）；量化/规模现状：无。；核心边界：纯黑箱。","sources":"公开检索","year":"2026"},{"id":"tigerglobal","name":"Tiger Global","track":"t3_equity","path":"p1","transparency":"C","evidence":"L3","aum":"~$50B+","nodes":[],"summary":"重注 OpenAI/Anthropic 一级市场，内部投研工具纯黑箱","breakthrough":"无。","quant_metrics":"无。","breakpoint":"纯黑箱。","node_reasons":{},"notable_points":"透明度为 C 类（L3）；量化/规模现状：无。；核心边界：纯黑箱。","sources":"公开检索","year":"2026"},{"id":"d1capital","name":"D1 Capital Partners","track":"t3_equity","path":"p1","transparency":"C","evidence":"L3","aum":"~$20B+","nodes":[],"summary":"活跃于 AI 独角兽一级融资，无内部 Agent 披露","breakthrough":"无。","quant_metrics":"无。","breakpoint":"纯黑箱。","node_reasons":{},"notable_points":"透明度为 C 类（L3）；量化/规模现状：无。；核心边界：纯黑箱。","sources":"公开检索","year":"2026"},{"id":"mercator","name":"Mercator Partners","track":"t3_equity","path":"p25","transparency":"B","evidence":"L2","aum":"精品多空基金","nodes":["n2","n8"],"summary":"Multiplier 早期孵化与标杆客户，翻转“80% 找数 / 20% 决策”比例","breakthrough":"作为 Multiplier 早期孵化方与买方客户，在私有云引入编程 Agent Harness 接管信息采集。","quant_metrics":"反馈正翻转传统分析师 80% 找资料 / 20% 做判断的时间占比。","breakpoint":"依赖外部 Harness 供应商，决策归人工。","node_reasons":{"n2":"【② Harness · 运行框架】作为 Multiplier 早期孵化方与买方客户，在私有云引入编程 Agent Harness 接管信息采集。","n8":"【⑧ 工具与检查循环】作为 Multiplier 早期孵化方与买方客户，在私有云引入编程 Agent Harness 接管信息采集。"},"notable_points":"透明度为 B 类（L2）；量化/规模现状：反馈正翻转传统分析师 80% 找资料 / 20% 做判断的时间占比。；核心边界：依赖外部 Harness 供应商，决策归人工。","sources":"Business Wire / Multiplier 公告 (2026.08)","year":"2026"},{"id":"hillhouse","name":"高瓴 (HHLR)","track":"t3_equity","path":"p1","transparency":"B","evidence":"L2","aum":"头部主观/交叉","nodes":["n5","n6"],"summary":"行业报道头部主观部署本地化大模型 (DeepSeek) + 专家库 RAG，无官方架构数字","breakthrough":"本地化私有部署与知识库检索。","quant_metrics":"无官方披露。","breakpoint":"高度保密。","node_reasons":{"n5":"【⑤ 投研知识与资料】本地化私有部署与知识库检索。","n6":"【⑥ 大模型（大脑）】本地化私有部署与知识库检索。"},"notable_points":"透明度为 B 类（L2）；量化/规模现状：无官方披露。；核心边界：高度保密。","sources":"国内财经媒体","year":"2025–2026"},{"id":"greenwoods","name":"景林资产","track":"t3_equity","path":"p1","transparency":"B","evidence":"L2","aum":"头部主观多头","nodes":["n5","n6"],"summary":"内部 AI 定位为研报/纪要过滤与信息降噪助手，无独立系统公开","breakthrough":"信息过滤辅助。","quant_metrics":"无官方披露。","breakpoint":"高度保密。","node_reasons":{"n5":"【⑤ 投研知识与资料】信息过滤辅助。","n6":"【⑥ 大模型（大脑）】信息过滤辅助。"},"notable_points":"透明度为 B 类（L2）；量化/规模现状：无官方披露。；核心边界：高度保密。","sources":"国内财经媒体","year":"2025–2026"},{"id":"perseverance","name":"高毅资产","track":"t3_equity","path":"p1","transparency":"B","evidence":"L2","aum":"头部平台型主观","nodes":["n5","n6"],"summary":"探索 AI 投研助理与公告合规扫描，坚持研究品味由人类主导","breakthrough":"辅助投研与合规扫描。","quant_metrics":"无官方披露。","breakpoint":"高度保密。","node_reasons":{"n5":"【⑤ 投研知识与资料】辅助投研与合规扫描。","n6":"【⑥ 大模型（大脑）】辅助投研与合规扫描。"},"notable_points":"透明度为 B 类（L2）；量化/规模现状：无官方披露。；核心边界：高度保密。","sources":"国内财经媒体","year":"2025–2026"},{"id":"bridgewater","name":"Bridgewater (AIA Labs)","track":"t4_macro","path":"p1","transparency":"A","evidence":"L1","aum":"AIA 策略 \u003e$4.5B","nodes":["n1","n2","n3","n4","n5","n6","n7","n8","n9","n10"],"summary":"宏观 AI 最高完成度标杆：PAT（Teach 回写闭环）+ AIA Forecaster（Platt Scaling 校准）+ OPD 微调 Qwen 降本 10x + \u003e$4.5B 实盘基金","breakthrough":"唯一几乎打穿全 10 节点的大机构：PAT 统一数千万时序与数百万文档，权限锁死在工具层并具“Teach”纠偏回写；AIA Forecaster 经独立搜索 + Supervisor 仲裁 + Platt Scaling 统计校准，ForecastBench 持平人类超级预测员；采用 OPD 微调开源 Qwen 精度 \u003e84% 且单任务成本降 \u003e10x。","quant_metrics":"AIA 策略规模 \u003e$4.5B；2025 AIA Labs 15 回报 11.9%，2026H1 AIA Macro ~8.1% 追平 Pure Alpha；AIA Forecaster Brier Score 0.0522；OPD 微调精度 \u003e84% 且降本 \u003e10 倍。","breakpoint":"极端尾部风险、数据采集与交易执行仍由硬编码算法 + 严格 Kill Switch 锁死；Co-CIO Greg Jensen 2026 公开警示 Agent 越狱与系统性风险。","node_reasons":{"n1":"突破至直接管理超 $45 亿美元实盘宏观基金（AIA Macro Fund），但将极端尾部风险与交易执行边界用硬编码与 Kill Switch 锁死。","n2":"构建多智能体并行编排 + Supervisor 仲裁底座，权限严格锁死在工具与数据层而非 UI 层。","n3":"将数十年《原则》与系统化宏观规则转化为 Agent 工具调用与预测约束。","n4":"Pocket Analyst Tool (PAT) 直接封装并调用与人类研究员完全一致的原生投研工具栈。","n5":"在接入 Agent 之前即完成了数十年内部数千万级结构化时序 + 数百万级非结构化文档的统一数据层治理。","n6":"在 AWS Bedrock 等安全环境下组合调用 OpenAI、Anthropic、Perplexity 等多前沿模型。","n7":"两大硬核突破：① AIA Forecaster 外挂 Platt Scaling 统计学概率校准层修正 LLM 概率坍缩；② 与 Thinking Machines 合作对开源 Qwen 做 On-Policy Distillation (OPD) 微调，精度 \u003e84% 且推理成本降 \u003e10 倍。","n8":"PAT 支持并行代码生成、确定性 Python 执行查库与自动画图。","n9":"AIA Forecaster 采用多 Worker 独立检索 + Supervisor 仲裁分歧，在 ForecastBench 上持平人类超级预测员（Brier 0.0522）。","n10":"PAT 内置标志性的“Teach”纠偏回写闭环：研究员纠正一次输出，系统永久沉淀为共享记忆并演化行为。"},"notable_points":"① 2025 年 AIA Labs 15 回报 11.9%，2026H1 AIA Macro 回报 ~8.1% 追平人类旗舰 Pure Alpha，是目前大机构实盘业绩最有说服力的 AI 基金；② 极具反差的是，Co-CIO Greg Jensen（早期投资 OpenAI 并签下 Anthropic 第一张外部支票）在 2026 年成为最激进的 AI 安全监管倡导者，呼吁像系统重要性银行（SIFI）一样监管算力巨头并提议征收“Token 税”；③ 桥水两位联席 CIO 还亲自天使投资了买方 Harness 初创公司 Multiplier。","sources":"Bridgewater 官网、AIA Forecaster arXiv 论文 (2025底)、LangChain Interrupt 演讲 (2025–2026)、Odd Lots","year":"2025–2026"},{"id":"pimco","name":"PIMCO × OnCorps AI","track":"t4_macro","path":"p1","transparency":"A","evidence":"L1","aum":"~$2.0T","nodes":["n1","n2","n4","n8","n9","n10"],"summary":"固收中后台多年生产级 Agent（NAV 复核、OTC 衍生品确认、付息异常根因推送并对外商业化）","breakthrough":"联合 OnCorps AI 在固收中台自动排查交易差异、债券还本付息与 OTC 确认异常，通过类 ChatGPT 界面推送自然语言根因解释并向同行商业化（纠偏：无官方名为 ChatGPIMCO 的产品）。","quant_metrics":"多年生产运行并已对外商业化输出；未公开具体异常拦截百分比。","breakpoint":"高度局限于中台运营对账，前台久期、曲线与利率宏观决策完全归人类团队。","node_reasons":{"n1":"严格限定于固收中台对账、OTC 衍生品确认与本息异常排查，不碰前台宏观利率决策。","n2":"与 OnCorps AI 多年共建生产级根因排查 Agent 编排。","n4":"封装固收交易核对、债券本金偿还（paydown）与付息校验专用技能。","n8":"自动追踪底层账务与绩效差异定位根因。","n9":"通过类 ChatGPT 对话界面、短信与邮件主动推送自然语言异常解释与待办项。","n10":"交由基金经理与运营分析师确认处置，并将该体系产品化向外部同行输出。"},"notable_points":"① 重要事实纠偏：市场流传的“ChatGPIMCO”并无官方同名产品，PIMCO 真正跑进生产的是与 OnCorps AI 共建的中台异常排查 Agent；前台宏观仍由人类经济学家与 CIO 主导。","sources":"PIMCO \u0026 OnCorps AI 官方联合新闻稿 (PR Newswire / oncorps.ai)","year":"2024–2026"},{"id":"alliancebernstein","name":"AllianceBernstein (Abbie)","track":"t4_macro","path":"p1","transparency":"A","evidence":"L1","aum":"~$780B+","nodes":["n1","n4","n5","n8","n9","n10"],"summary":"固收虚拟交易助手 Abbie \u0026 AbbieOptimizer，实时扫描数百万债券数据寻源并半自动建单","breakthrough":"专攻 OTC 债券市场流动性碎片化痛点，综合定价、风险与易交易性实时扫描全市场债券，向 PM 主动推荐买卖标的并自动构建交易指令草稿及市政债组合优化。","quant_metrics":"实时扫描全市场数百万级债券数据点，规模化运行于固收与市政债交易台。","breakpoint":"偏结构化寻源与指令自动化，不负责宏观利率方向自主判断，需交易员与 PM 审核执行。","node_reasons":{"n1":"【① 目标与边界】专攻 OTC 债券市场流动性碎片化痛点，综合定价、风险与易交易性实时扫描全市场债券，向 PM 主动推荐买卖标的并自动构建交易指令草稿及市政债组合优化。","n4":"【④ Skill · 可复用方法】专攻 OTC 债券市场流动性碎片化痛点，综合定价、风险与易交易性实时扫描全市场债券，向 PM 主动推荐买卖标的并自动构建交易指令草稿及市政债组合优化。","n5":"【⑤ 投研知识与资料】专攻 OTC 债券市场流动性碎片化痛点，综合定价、风险与易交易性实时扫描全市场债券，向 PM 主动推荐买卖标的并自动构建交易指令草稿及市政债组合优化。","n8":"【⑧ 工具与检查循环】专攻 OTC 债券市场流动性碎片化痛点，综合定价、风险与易交易性实时扫描全市场债券，向 PM 主动推荐买卖标的并自动构建交易指令草稿及市政债组合优化。","n9":"【⑨ 交付研究结果与证据 + 自主筛查】专攻 OTC 债券市场流动性碎片化痛点，综合定价、风险与易交易性实时扫描全市场债券，向 PM 主动推荐买卖标的并自动构建交易指令草稿及市政债组合优化。","n10":"【⑩ 研究员复核与闭环回写】专攻 OTC 债券市场流动性碎片化痛点，综合定价、风险与易交易性实时扫描全市场债券，向 PM 主动推荐买卖标的并自动构建交易指令草稿及市政债组合优化。"},"notable_points":"透明度为 A 类（L1）；量化/规模现状：实时扫描全市场数百万级债券数据点，规模化运行于固收与市政债交易台。；核心边界：偏结构化寻源与指令自动化，不负责宏观利率方向自主判断，需交易员与 PM 审核执行。","sources":"AllianceBernstein 官网发布与演示 (alliancebernstein.com)","year":"2024–2026"},{"id":"rokos","name":"Rokos Capital Management","track":"t4_macro","path":"p1","transparency":"B","evidence":"L2","aum":"~$18B+","nodes":["n5","n6","n9"],"summary":"聘前 Meta Llama 技术负责人 Luke de Oliveira 任 AI 主管，Macro-to-Equity 增配美股","breakthrough":"高规格引入开源大模型领军人物增强主观宏观信息颗粒度，但未披露内部 Agent 架构。","quant_metrics":"未披露内部提效数据（与 Brevan/Caxton/Tudor 合计美股敞口 2026Q3 增至 \u003e$350 亿）。","breakpoint":"内部架构高度保密。","node_reasons":{"n5":"【⑤ 投研知识与资料】高规格引入开源大模型领军人物增强主观宏观信息颗粒度，但未披露内部 Agent 架构。","n6":"【⑥ 大模型（大脑）】高规格引入开源大模型领军人物增强主观宏观信息颗粒度，但未披露内部 Agent 架构。","n9":"【⑨ 交付研究结果与证据 + 自主筛查】高规格引入开源大模型领军人物增强主观宏观信息颗粒度，但未披露内部 Agent 架构。"},"notable_points":"透明度为 B 类（L2）；量化/规模现状：未披露内部提效数据（与 Brevan/Caxton/Tudor 合计美股敞口 2026Q3 增至 \u003e$350 亿）。；核心边界：内部架构高度保密。","sources":"Bloomberg / Hedgeweek","year":"2025–2026"},{"id":"brevanhoward","name":"Brevan Howard (含原分拆体 SigTech)","track":"t4_macro","path":"p1","transparency":"B","evidence":"L2","aum":"~$35B+","nodes":["n5","n6"],"summary":"主基金纯黑箱（大幅增配 AI 美股）；原分拆平台 SigTech 曾推多 Agent 助手 MAGIC","breakthrough":"主基金通过 13F 显露强 Macro-to-Equity 转向；原系统化分拆体 SigTech 探索过 MAGIC 多智能体。","quant_metrics":"主基金无公开 Agent 指标。","breakpoint":"主基金极度保密。","node_reasons":{"n5":"【⑤ 投研知识与资料】主基金通过 13F 显露强 Macro-to-Equity 转向；原系统化分拆体 SigTech 探索过 MAGIC 多智能体。","n6":"【⑥ 大模型（大脑）】主基金通过 13F 显露强 Macro-to-Equity 转向；原系统化分拆体 SigTech 探索过 MAGIC 多智能体。"},"notable_points":"透明度为 B 类（L2）；量化/规模现状：主基金无公开 Agent 指标。；核心边界：主基金极度保密。","sources":"Hedgeweek / 13F 披露","year":"2025–2026"},{"id":"graham","name":"Graham Capital Management","track":"t4_macro","path":"p1","transparency":"B","evidence":"L2","aum":"~$19B+","nodes":["n7","n8"],"summary":"宏观混合（主观 + Quant Macro/CTA），侧重自适应趋势速度调整模型","breakthrough":"强数据科学与系统化宏观，但无 LLM Agent 生产披露。","quant_metrics":"无。","breakpoint":"未涉公开 LLM Agent。","node_reasons":{"n7":"【⑦ 后训练调优 / 专有模型】强数据科学与系统化宏观，但无 LLM Agent 生产披露。","n8":"【⑧ 工具与检查循环】强数据科学与系统化宏观，但无 LLM Agent 生产披露。"},"notable_points":"透明度为 B 类（L2）；量化/规模现状：无。；核心边界：未涉公开 LLM Agent。","sources":"行业媒体","year":"2025–2026"},{"id":"caxton","name":"Caxton Associates","track":"t4_macro","path":"p1","transparency":"C","evidence":"L3","aum":"~$14B+","nodes":[],"summary":"主观宏观纯黑箱，仅 13F 显露美股 AI 宏观敞口","breakthrough":"无公开披露。","quant_metrics":"无。","breakpoint":"纯黑箱。","node_reasons":{},"notable_points":"透明度为 C 类（L3）；量化/规模现状：无。；核心边界：纯黑箱。","sources":"13F 公开检索","year":"2026"},{"id":"tudor","name":"Tudor Investment Corp.","track":"t4_macro","path":"p1","transparency":"C","evidence":"L3","aum":"~$15B+ (13F美股~$195B名义)","nodes":[],"summary":"主观宏观纯黑箱，13F 美股敞口大幅扩张至约 $195 亿","breakthrough":"无公开披露。","quant_metrics":"无。","breakpoint":"纯黑箱。","node_reasons":{},"notable_points":"透明度为 C 类（L3）；量化/规模现状：无。；核心边界：纯黑箱。","sources":"13F 公开检索","year":"2026"},{"id":"element","name":"Element Capital","track":"t4_macro","path":"p1","transparency":"C","evidence":"L3","aum":"宏观混合","nodes":[],"summary":"极度保密，无 AI Agent 公开披露","breakthrough":"无。","quant_metrics":"无。","breakpoint":"纯黑箱。","node_reasons":{},"notable_points":"透明度为 C 类（L3）；量化/规模现状：无。；核心边界：纯黑箱。","sources":"公开检索","year":"2026"},{"id":"bluecrest","name":"BlueCrest Capital","track":"t4_macro","path":"p1","transparency":"C","evidence":"L3","aum":"家族办公室/自营","nodes":[],"summary":"退还外部资金后完全黑箱化","breakthrough":"无。","quant_metrics":"无。","breakpoint":"纯黑箱。","node_reasons":{},"notable_points":"透明度为 C 类（L3）；量化/规模现状：无。；核心边界：纯黑箱。","sources":"公开检索","year":"2026"},{"id":"moore","name":"Moore Capital","track":"t4_macro","path":"p1","transparency":"C","evidence":"L3","aum":"家族办公室/主观宏观","nodes":[],"summary":"纯主观宏观黑箱，无公开披露","breakthrough":"无。","quant_metrics":"无。","breakpoint":"纯黑箱。","node_reasons":{},"notable_points":"透明度为 C 类（L3）；量化/规模现状：无。；核心边界：纯黑箱。","sources":"公开检索","year":"2026"},{"id":"cn_macro","name":"半夏投资 / 凯丰投资 / 敦和资管","track":"t4_macro","path":"p1","transparency":"C","evidence":"L3","aum":"中国头部宏观私募","nodes":[],"summary":"均未公开自研生产级 AI Agent 架构，行业普遍停留在纪要与政策文本辅助层面","breakthrough":"无公开生产架构披露。","quant_metrics":"无。","breakpoint":"核心宏观直觉高度依赖基金经理，公开透明度极低。","node_reasons":{},"notable_points":"透明度为 C 类（L3）；量化/规模现状：无。；核心边界：核心宏观直觉高度依赖基金经理，公开透明度极低。","sources":"国内公开行业检索","year":"2025–2026"},{"id":"mangroup","name":"Man Group / Man AHL (AlphaGPT / AlphaTrend)","track":"t5_commodities","path":"p1","transparency":"A","evidence":"L1","aum":"\u003e$200B","nodes":["n1","n2","n3","n4","n5","n6","n8","n9","n10"],"summary":"量化 CTA 最高标杆：AlphaGPT 数十个 AI 信号跑入实盘 + AlphaTrend 并行反幻觉 + 反“认知投降”警示","breakthrough":"AlphaGPT 模拟 Idea Person + Quant Dev + Automated Backtester（Man Numeric 数十个 AI 信号通过投委会实盘）；Man AHL 推出 AlphaTrend 预定义多节点管道反向利用 LLM 随机性并行交叉验证防幻觉；2026 初与 Anthropic 深度绑定 Claude Skills/Code；CIO Greg Bond 公开警示“认知投降”。","quant_metrics":"数十个 AI 自主生成信号通过与人类同等严苛的 IC 评审并实盘交易；将数天研究周期压缩至分钟级。","breakpoint":"实证裸 LLM 无法直接用于 CTA（缺展期/滑点环境）；严控多重检验过拟合，最终上线锁死人工投委会。","node_reasons":{"n1":"明确聚焦假设-编码-回测中段研发瓶颈，严禁无投委会审核的自动实盘上线。","n2":"Man AHL 从交互式 Alpha Assistant 演进至预定义多节点自主管道 AlphaTrend。","n3":"强制将内部交易成本、滑点与投委会准入规则固化为回测门槛。","n4":"封装内部专有库 ArcticDB / ROSA 及 2026 年初与 Anthropic 绑定的 Claude Skills。","n5":"打通学术论文库、另类数据与专有历史期货/股票行情库。","n6":"内部门户 ManGPT 叠加大规模企业级 Claude / Claude Code 接入。","n8":"AlphaGPT 自动编写符合内部框架的 Python 策略代码并跑真实历史滑点回测。","n9":"AlphaTrend 反向利用 LLM 随机性做并行采样与一致性交叉验证以抑制幻觉，批量淘汰无效假设。","n10":"已有数十个 AI 自主生成信号通过与人类同等严苛的投委会（IC）评审跑入实盘；CIO Greg Bond 公开警示防范底部人类复核失守。"},"notable_points":"① CIO Greg Bond 提出的“认知投降（Cognitive Surrender）”成为 2026 华尔街最出圈的警示词——沃顿商学院同期实验证实，盲信自信但错误的 AI 输出会让人类决策准确率暴跌且主观自信度反升；② Man AHL 官方报告实证“裸 LLM 无法直接做 CTA 趋势策略”（缺合约展期与真实滑点环境）。","sources":"Man Institute / Man AHL 研究报告 (man.com 2025)、Anthropic 2026 合作公告、CIO Greg Bond 彭博峰会","year":"2025–2026"},{"id":"trafigura","name":"Trafigura × Palantir Foundry","track":"t5_commodities","path":"p1","transparency":"A","evidence":"L1","aum":"全球头部大宗现货贸易商","nodes":["n2","n5","n8","n9"],"summary":"基于 Foundry 对数百万条原油/成品油/金属供应链路径做碳强度建模与冲击模拟","breakthrough":"与 Palantir 共建大宗商品供应链与碳数据联盟平台，打通矿山/油井到消费全物流图谱并支持宏观物流冲击模拟。","quant_metrics":"覆盖并建模数百万条大宗商品物流路径 (millions of commodity pathways)。","breakpoint":"公开披露聚焦供应链透明化与碳合规，前台投机套利交易 Agent 高度保密。","node_reasons":{"n2":"【② Harness · 运行框架】与 Palantir 共建大宗商品供应链与碳数据联盟平台，打通矿山/油井到消费全物流图谱并支持宏观物流冲击模拟。","n5":"【⑤ 投研知识与资料】与 Palantir 共建大宗商品供应链与碳数据联盟平台，打通矿山/油井到消费全物流图谱并支持宏观物流冲击模拟。","n8":"【⑧ 工具与检查循环】与 Palantir 共建大宗商品供应链与碳数据联盟平台，打通矿山/油井到消费全物流图谱并支持宏观物流冲击模拟。","n9":"【⑨ 交付研究结果与证据 + 自主筛查】与 Palantir 共建大宗商品供应链与碳数据联盟平台，打通矿山/油井到消费全物流图谱并支持宏观物流冲击模拟。"},"notable_points":"透明度为 A 类（L1）；量化/规模现状：覆盖并建模数百万条大宗商品物流路径 (millions of commodity pathways)。；核心边界：公开披露聚焦供应链透明化与碳合规，前台投机套利交易 Agent 高度保密。","sources":"Trafigura \u0026 Palantir 官方联合公告","year":"2024–2025"},{"id":"bp","name":"BP × Palantir AIP (能源底座)","track":"t5_commodities","path":"p1","transparency":"A","evidence":"L1","aum":"能源巨头/交易底座","nodes":["n2","n4","n5","n6","n8","n9","n10"],"summary":"2024.09 签 5 年扩展协议，本体论接入 200 万+ 油气传感器 + AIP LLM 生成晨报与钻井优化","breakthrough":"在 Foundry 本体论构建北海/墨西哥湾/阿曼油气数字孪生，安全挂载 LLM 自动解析海量工况数据、生成现场晨报与防停机。","quant_metrics":"接入超 200 万个实时物理传感器；5 年企业级扩展协议。","breakpoint":"落地于物理上游/炼化资产运营侧（为能源交易台提供供给侧情报），非直接期货下单 Agent。","node_reasons":{"n2":"2024.09 与 Palantir 签 5 年扩展协议，基于 Foundry 本体论（Ontology）安全挂载 AIP LLM。","n4":"封装油气数字孪生诊断、钻井优化与防非计划停机技能。","n5":"接入北海、墨西哥湾、阿曼气田等全球油气资产超 200 万个实时传感器流。","n6":"在严格权限边界内接入大模型解析海量工况数据。","n8":"自动化工况数据分析与根因诊断。","n9":"每日自动生成现场团队“晨报”与预警。","n10":"现场工程师与资产运营团队复核执行，直接支撑上游产量与能源交易供给侧情报。"},"notable_points":"① 能源巨头（BP × Palantir AIP 200 万传感器 + Shell × C3 Agentic AI 13,000 台设备）率先把物理世界的工业遥测数据接入了 Agent 层，为大宗商品交易提供了极难复制的供给侧实时壁垒。","sources":"BP \u0026 Palantir 官方公告 (2024.09)","year":"2024–2026"},{"id":"shell","name":"Shell × C3 Agentic AI (能源底座)","track":"t5_commodities","path":"p1","transparency":"A","evidence":"L1","aum":"能源巨头/LNG底座","nodes":["n1","n2","n4","n6","n8","n9","n10"],"summary":"2026.06 续签扩展 C3.ai，监控 13,000+ 工业设备，上线自主根因分析与 LNG 流程修复 Agent","breakthrough":"从早期预测性维护跃迁至 C3 Agentic AI 自主根因分析与修复建议智能体，直接作用于 LNG 液化流程优化。","quant_metrics":"监控全球超 13,000 台关键工业设备（2026.06 续签扩展）。","breakpoint":"聚焦物理资产可靠性与 LNG 流程，非直接金融交易下单。","node_reasons":{"n1":"聚焦上游/LNG 资产可靠性与流程优化，不直接执行金融期货下单。","n2":"2026.06 续签扩展 C3 Agentic AI 平台，配合 Azure OpenAI 治理边界。","n4":"封装 LNG 液化流程优化与关键设备故障诊断技能。","n6":"大模型辅助生成可读的根因诊断与修复方案。","n8":"持续监控全球超 13,000 台关键工业设备并执行根因排查。","n9":"自主输出设备异常根因分析与修复建议（Agent-based remediation）。","n10":"交由现场资产团队复核执行并持续回写设备健康记录。"},"notable_points":"① 2026 年 6 月续签扩展协议标志着工业能源 AI 从传统“预测性维护告警”正式跃迁至“Agent 自主根因分析与修复建议”。","sources":"Shell \u0026 C3.ai 官方新闻稿 (c3.ai, 2026.06)","year":"2026"},{"id":"citadel_comm","name":"Citadel Commodities (能源/电力)","track":"t5_commodities","path":"p1","transparency":"B","evidence":"L2","aum":"顶级多策略能源部","nodes":["n5","n7","n8"],"summary":"收编原 Cumulus 顶级气象团队 + 收购德国电力商 FlexPower，构建气象/管网/库存预测体系","breakthrough":"物理-量化极高融合壁垒，将实时气象与管网流量直接转化为能源 Alpha。","quant_metrics":"内部 LLM Agent 细节完全保密。","breakpoint":"高度黑箱。","node_reasons":{"n5":"【⑤ 投研知识与资料】物理-量化极高融合壁垒，将实时气象与管网流量直接转化为能源 Alpha。","n7":"【⑦ 后训练调优 / 专有模型】物理-量化极高融合壁垒，将实时气象与管网流量直接转化为能源 Alpha。","n8":"【⑧ 工具与检查循环】物理-量化极高融合壁垒，将实时气象与管网流量直接转化为能源 Alpha。"},"notable_points":"透明度为 B 类（L2）；量化/规模现状：内部 LLM Agent 细节完全保密。；核心边界：高度黑箱。","sources":"Bloomberg / 行业报道","year":"2025–2026"},{"id":"vitol","name":"Vitol","track":"t5_commodities","path":"p1","transparency":"B","evidence":"L2","aum":"全球最大独立石油贸易商","nodes":["n4","n8","n9"],"summary":"明确反对“AI 黑箱交易预言机”，务实引入 ClearDox 自动化解析贸易单据与中台对账","breakthrough":"攻克提单（B/L）、租船合同与中台对账等高摩擦非结构化流程。","quant_metrics":"无公开量化节省比例。","breakpoint":"明确拒绝前台黑箱自动交易。","node_reasons":{"n4":"【④ Skill · 可复用方法】攻克提单（B/L）、租船合同与中台对账等高摩擦非结构化流程。","n8":"【⑧ 工具与检查循环】攻克提单（B/L）、租船合同与中台对账等高摩擦非结构化流程。","n9":"【⑨ 交付研究结果与证据 + 自主筛查】攻克提单（B/L）、租船合同与中台对账等高摩擦非结构化流程。"},"notable_points":"透明度为 B 类（L2）；量化/规模现状：无公开量化节省比例。；核心边界：明确拒绝前台黑箱自动交易。","sources":"行业媒体与 ClearDox 披露","year":"2025–2026"},{"id":"gunvor","name":"Gunvor (现更名 Centalion)","track":"t5_commodities","path":"p1","transparency":"B","evidence":"L2","aum":"全球头部能源贸易商","nodes":["n3","n5","n8"],"summary":"对 AI 生成的定价/风控代码库实施严格治理，并接入 CarbonChain AI 解析原油单据核算碳足迹","breakthrough":"贸易单据碳核算自动化与代码治理。","quant_metrics":"无公开量化指标。","breakpoint":"前台交易保密。","node_reasons":{"n3":"【③ AGENTS.md · 工作规则】贸易单据碳核算自动化与代码治理。","n5":"【⑤ 投研知识与资料】贸易单据碳核算自动化与代码治理。","n8":"【⑧ 工具与检查循环】贸易单据碳核算自动化与代码治理。"},"notable_points":"透明度为 B 类（L2）；量化/规模现状：无公开量化指标。；核心边界：前台交易保密。","sources":"CarbonChain / 行业媒体","year":"2025–2026"},{"id":"glencore","name":"Glencore (嘉能可)","track":"t5_commodities","path":"p1","transparency":"B","evidence":"L2","aum":"矿产与大宗巨头","nodes":["n2","n8"],"summary":"采用 Elastic AIOps 与可观测性平台保障全球油气电交易系统低宕机","breakthrough":"基础设施运维智能化。","quant_metrics":"无前台指标。","breakpoint":"未披露前台 LLM Agent。","node_reasons":{"n2":"【② Harness · 运行框架】基础设施运维智能化。","n8":"【⑧ 工具与检查循环】基础设施运维智能化。"},"notable_points":"透明度为 B 类（L2）；量化/规模现状：无前台指标。；核心边界：未披露前台 LLM Agent。","sources":"Elastic 案例","year":"2025–2026"},{"id":"winton","name":"Winton (元盛)","track":"t5_commodities","path":"p1","transparency":"B","evidence":"L2","aum":"老牌系统化 CTA","nodes":["n1","n7"],"summary":"明确怀疑生成式 AI 炒作，坚持可解释统计机器学习而非黑箱大模型直接下单","breakthrough":"代表老牌 CTA 对 LLM 炒作的理性克制立场。","quant_metrics":"无。","breakpoint":"拒绝黑箱 LLM 交易。","node_reasons":{"n1":"【① 目标与边界】代表老牌 CTA 对 LLM 炒作的理性克制立场。","n7":"【⑦ 后训练调优 / 专有模型】代表老牌 CTA 对 LLM 炒作的理性克制立场。"},"notable_points":"透明度为 B 类（L2）；量化/规模现状：无。；核心边界：拒绝黑箱 LLM 交易。","sources":"Winton 官网与访谈","year":"2025–2026"},{"id":"blackwing","name":"黑翼资产 (Blackwing)","track":"t5_commodities","path":"p1","transparency":"B","evidence":"L2","aum":"国内百亿量化/CTA","nodes":["n5","n6","n7"],"summary":"公开宣称实现“全流程 AI 量化投资”（LLM 情绪 + 深度学习 + RL），缺架构细节与实盘归因","breakthrough":"国内少数公开宣称将 LLM 文本情绪嵌入 CTA/指增链条的百亿私募。","quant_metrics":"无公开实盘归因。","breakpoint":"缺工程细节与第三方核验。","node_reasons":{"n5":"【⑤ 投研知识与资料】国内少数公开宣称将 LLM 文本情绪嵌入 CTA/指增链条的百亿私募。","n6":"【⑥ 大模型（大脑）】国内少数公开宣称将 LLM 文本情绪嵌入 CTA/指增链条的百亿私募。","n7":"【⑦ 后训练调优 / 专有模型】国内少数公开宣称将 LLM 文本情绪嵌入 CTA/指增链条的百亿私募。"},"notable_points":"透明度为 B 类（L2）；量化/规模现状：无公开实盘归因。；核心边界：缺工程细节与第三方核验。","sources":"国内公开报道","year":"2025–2026"},{"id":"aspect_sys","name":"Aspect Capital / Systematica","track":"t5_commodities","path":"p1","transparency":"C","evidence":"L3","aum":"欧洲头部 CTA","nodes":[],"summary":"长期用统计 ML 与自适应执行，未披露生产级 LLM/Agent 架构","breakthrough":"无公开披露。","quant_metrics":"无。","breakpoint":"纯黑箱。","node_reasons":{},"notable_points":"透明度为 C 类（L3）；量化/规模现状：无。；核心边界：纯黑箱。","sources":"公开检索","year":"2026"},{"id":"andurand_cci","name":"Andurand Capital / Castleton (CCI)","track":"t5_commodities","path":"p1","transparency":"C","evidence":"L3","aum":"能源原油宏观/现货","nodes":[],"summary":"纯黑箱，未查到内部 AI Agent 公开披露","breakthrough":"无。","quant_metrics":"无。","breakpoint":"纯黑箱。","node_reasons":{},"notable_points":"透明度为 C 类（L3）；量化/规模现状：无。；核心边界：纯黑箱。","sources":"公开检索","year":"2026"},{"id":"cn_cta","name":"千象资产 / 思勰投资","track":"t5_commodities","path":"p1","transparency":"C","evidence":"L3","aum":"国内头部商品 CTA","nodes":[],"summary":"仅提及传统机器学习与多频期货信号，无公开 LLM Agent 落地细节","breakthrough":"无公开披露。","quant_metrics":"无。","breakpoint":"纯黑箱。","node_reasons":{},"notable_points":"透明度为 C 类（L3）；量化/规模现状：无。；核心边界：纯黑箱。","sources":"国内公开检索","year":"2026"},{"id":"vortexa_kpler","name":"Vortexa MCP \u0026 Kpler Agents / MCP","track":"t5_commodities","path":"p25","transparency":"A","evidence":"L1","aum":"全球能源航运数据巨头","nodes":["n4","n5","n8","n9"],"summary":"2025–2026 率先上线能源航运 MCP Server 与专用 Kpler Agents，让大模型直连原油浮仓、AIS 航运、制裁船只与炼厂开工数据","breakthrough":"Vortexa 推出 Vortexa MCP 区分真 Agent（多步动态规划追踪浮仓与 OPEC+ 变化）与普通聊天框；Kpler 上线 Kpler Copilot、专项 Kpler Agents（货流/制裁合规/炼厂开工）与 Kpler MCP，打通 15+ 年历史 AIS 与海关数据。","quant_metrics":"整合 15+ 年历史全球能源货流、AIS 与海关数据，原生支持 Claude/ChatGPT/Copilot 经 MCP 查询。","breakpoint":"属于能源商品情报底座与 Agent 工具层，不直接做期货交易执行。","node_reasons":{"n4":"Kpler 推出面向细分能源工作流的专项 Kpler Agents（货流分析、制裁船只合规、炼厂开工率与陆上资产监测）。","n5":"整合 15+ 年全球能源货流、原油浮仓、AIS 航运与海关数据底库。","n8":"Vortexa MCP 与 Kpler MCP 原生接入 Claude/ChatGPT/Copilot，允许 Agent 动态多步规划追踪浮仓与 OPEC+ 变化。","n9":"自动化异常告警与制裁船只交叉筛查，直接服务油气贸易与商品研究台。"},"notable_points":"① 对覆盖油气与大宗商品的分析师极其友好：MCP 协议已正式穿透进能源与航运另类数据层，不再需要纯手工拉表拼浮仓与 AIS 数据。","sources":"Vortexa 官网 (vortexa.com)、Kpler 官网 (kpler.com) (2025–2026)","year":"2025–2026"},{"id":"kayrros_mercuria","name":"Kayrros (卫星遥感) \u0026 Mercuria (大宗贸易)","track":"t5_commodities","path":"p1","transparency":"B","evidence":"L2","aum":"能源遥感底座 \u0026 顶级贸易商","nodes":["n5","n8"],"summary":"Kayrros 将卫星原油库存/火炬燃烧遥感数据喂入量化风控模型；Mercuria 与 Vitol/Trafigura 均以增强决策为主、拒做无人自动交易","breakthrough":"打通卫星遥感地理空间数据与大宗商品实时供需平衡测算，支持持续风险与制裁监控。","quant_metrics":"无公开前台交易收益率归因。","breakpoint":"按 BCG 贸易行业框架，现货大宗“全自主交易执行”仍受合规、速度与风控严苛限制。","node_reasons":{"n5":"【⑤ 投研知识与资料】打通卫星遥感地理空间数据与大宗商品实时供需平衡测算，支持持续风险与制裁监控。","n8":"【⑧ 工具与检查循环】打通卫星遥感地理空间数据与大宗商品实时供需平衡测算，支持持续风险与制裁监控。"},"notable_points":"透明度为 B 类（L2）；量化/规模现状：无公开前台交易收益率归因。；核心边界：按 BCG 贸易行业框架，现货大宗“全自主交易执行”仍受合规、速度与风控严苛限制。","sources":"Kayrros 官网、Vortexa / Thoughtworks 行业报告 (2025–2026)","year":"2025–2026"},{"id":"janestreet","name":"Jane Street","track":"t6_quant","path":"p1","transparency":"A","evidence":"L1","aum":"顶级量化做市/自营","nodes":["n2","n4","n6","n8","n10"],"summary":"万卡内部 LLM 实验室 + 全员 Claude Code/AI Twins + Agent 写 Megakernel 与形式化验证 + 开源 SKILL.md","breakthrough":"全司壁挂部署 Claude Code 监控周末训练任务并配受控 AI Twins；2026 发布定制 ML 编译器计划探索 Agent 编写底层 Megakernel 与数学形式化验证；开源基于 SKILL.md 的苏格拉底教学工具，校招试点人机协同 LLM 编程面试。","quant_metrics":"数万张高端 GPU 内部集群；从软件工程渗透至底层硬件编译器与校招体系。","breakpoint":"极低延迟交易网络零容错，Agent 生成的底层内核必须通过严格数学形式化验证。","node_reasons":{"n2":"全司部署受严格权限约束的“AI Twins”代理身份与 Claude Code 监控周末训练任务。","n4":"开源基于 SKILL.md 标准的苏格拉底式 AI 教学框架，推动方法论标准化。","n6":"运作对标前沿实验室的万卡级内部 LLM 团队。","n8":"2026 探索用 Agent 编写底层硬件 Megakernel 与大型代码库重构。","n10":"引入 Agentic 形式化验证（Formal Verification），用严格数学证明保障极低延迟交易网络零容错。"},"notable_points":"① 校招已试点“人机协同 LLM 编程面试”，直接改写顶级量化机构的人才筛选标准；② 公开开源 SKILL.md 生态工具，与你架构图左侧的 Skill 模块高度呼应。","sources":"Jane Street 官方技术博客 (janestreet.com)、GitHub、Anthropic 案例 (2025–2026)","year":"2025–2026"},{"id":"hrt","name":"Hudson River Trading (HRT / HAIL)","track":"t6_quant","path":"p1","transparency":"A","evidence":"L1","aum":"顶级中高频量化","nodes":["n6","n7","n8"],"summary":"HAIL 实验室从零自训市场基础模型与 LLM，公开宣称“几乎每一笔交易”均受自研 AI 影响","breakthrough":"极高人均 GPU 配比，全链路自研 Tokenizer、预训练、SFT/RL 后训练与推理部署，直接驱动交易信号与工程加速。","quant_metrics":"官方宣称“几乎每一笔交易（almost every trade）”均受自研 AI 模型影响。","breakpoint":"顶级算力与正面跟 Big Tech 抢人的极高人力成本。","node_reasons":{"n6":"HAIL（HRT AI Labs）全链路自研市场基础模型与大语言模型。","n7":"从零覆盖 Tokenizer 训练、语料清洗、大规模预训练与 SFT/RL 后训练。","n8":"直接服务于交易信号生成、核心工程与研究加速。"},"notable_points":"① 公开宣称“公司几乎每一笔交易都受到内部自研 AI 模型的影响”，拥有业内最高梯队的人均 GPU 配比，直接与 Big Tech 在 NeurIPS 抢人。","sources":"AI Street 深度报道、HRT 官方技术演讲与招聘栈","year":"2025–2026"},{"id":"twosigma","name":"Two Sigma","track":"t6_quant","path":"p1","transparency":"A","evidence":"L1","aum":"~$60B+","nodes":["n2","n5","n8","n10"],"summary":"将 AI 作为量化全生命周期操作系统，攻克大规模 Agent 统一身份/Trace 透传与无泄露特征预测","breakthrough":"披露企业级 Agent 规模化安全架构（统一身份认证、全链路 Trace-Header 透传、自动审计工具权限与企业级 Web Grounding），用 LLM 将非结构化文本转为带严密时间戳的量化特征。","quant_metrics":"显著加速另类数据清洗与假设测试循环（未披露具体百分比）。","breakpoint":"明确警示自主 Agent 的“目标函数对齐”问题——极易钻代理指标空子引发实盘意外。","node_reasons":{"n2":"披露企业级 Agent 规模化安全架构：统一用户身份、全链路 Trace-Header 透传与自动审计工具权限。","n5":"特征预测团队用 LLM 将财报/新闻转化为带严格时间戳的量化特征，严防时间泄露。","n8":"将 AI 嵌入量化全生命周期操作系统，自动化另类数据清洗与假设测试。","n10":"严格审查目标函数对齐，防范自主 Agent 钻代理指标空子。"},"notable_points":"① 2026.08 与 Citadel/Point72/Millennium 同期遭 AI 语音克隆钓鱼攻击，证实成功拦截未发生数据泄露；其对“目标函数对齐”的警示极有含金量。","sources":"Two Sigma 官方博客 (twosigma.com)、TWIML AI 访谈、Agentic AI Summit","year":"2025–2026"},{"id":"aqr","name":"AQR Capital Management (PiTLMs)","track":"t6_quant","path":"p1","transparency":"A","evidence":"L1","aum":"~$110B+","nodes":["n1","n5","n7","n8"],"summary":"Bryan Kelly 团队 2026 推出严格时点语言模型 PiTLMs，从根源破局文本回测“前视偏差”","breakthrough":"按日历时间戳严格切片语料、从头预训练十亿参数级 PiTLMs，彻底消除商用 LLM 回测中的未来函数污染；同时在 Apex/Turing Macro 中规模应用非线性深度学习与波动率曲面图像神经网络。","quant_metrics":"首次实现可严格样本外验证、扣交易成本后可实盘部署的严谨文本 Alpha 管道。","breakpoint":"从头预训练多历史切片时点模型的算力成本极高；明确拒绝让通用 ChatGPT 直接下单。","node_reasons":{"n1":"明确划清边界：“系统化量化绝不会去问 ChatGPT 该买什么”，严控可验证统计纪律。","n5":"按日历时间戳严格切片历史财报电话会与新闻语料。","n7":"ML 主管 Bryan Kelly 团队 2026 发布 PiTLMs（从头预训练严格时点语言模型）彻底消除文本回测“前视偏差”；同时在 Apex/Turing Macro 应用波动率曲面图像神经网络。","n8":"将文本映射为供应链风险、定价权、管理层情绪等正交量化因子向量，扣除交易成本后实盘部署。"},"notable_points":"① 解决全行业最隐蔽的技术死结：商用大模型因训练语料含未来信息导致历史回测严重虚高（Lookahead Bias），AQR 用重算力切片从头预训练给出了数学级正解。","sources":"arXiv 2026 (Scaling Point-in-Time Language Models)、NBER (2025.01)、AQR 官网","year":"2025–2026"},{"id":"deshaw","name":"D.E. Shaw (DocLab)","track":"t6_quant","path":"p1","transparency":"A","evidence":"L2","aum":"\u003e$125B","nodes":["n2","n5","n8"],"summary":"自研 GenAI 平台 DocLab；因 AI 算力与 Token 成本飙升罕见向 LP 加收“技术附加费”","breakthrough":"建立内部 DocLab 与专职 GenAI 团队，将研究自动化嵌入超大规模系统化与混合策略，以速度复刻 Pod Shop 敏捷度。","quant_metrics":"AUM 破 $1,250 亿；2025–2026 罕见向 LP 引入专项 Technology Surcharges。","breakpoint":"高昂 AI 算力/集群/Token 资本开支倒逼费率结构调整；内部提效细节保密。","node_reasons":{"n2":"建立内部 GenAI 平台 DocLab 与专职团队，以自动化研究速度复刻 Pod Shop 敏捷度。","n5":"整合超大规模多策略内部研究与人才评估数据。","n8":"自动化研究与代码工具嵌入系统化/混合策略。"},"notable_points":"① 【2025–2026 商业化风向标】AUM 破 $1,250 亿的 D.E. Shaw 因 AI 训练算力、集群互联与 Token 消耗激增，罕见引入专项“技术附加费（Technology Surcharges）”向 LP 分摊成本——直接印证 AI 基础设施已成为对冲基金极其沉重的固定军备开支。","sources":"Hedgeweek、eFinancialCareers (2025–2026)","year":"2025–2026"},{"id":"worldquant","name":"WorldQuant (BRAIN 生态)","track":"t6_quant","path":"p1","transparency":"A","evidence":"L1","aum":"众包/工业化因子量化","nodes":["n4","n7","n8","n10"],"summary":"BRAIN 平台结合 RLVR 微调 DSL 因子 Agent 与 Alpha 知识图谱，靠残差去相关破除“单文化陷阱”","breakthrough":"用经 RLVR（可验证奖励强化学习）微调的 27B 开源模型在受限 DSL 中夜间自动生成、编译、回测并去相关数千条 Alpha 表达式。","quant_metrics":"夜间全自动迭代数千条表达式，直接以夏普比率、低换手与残差低相关性为奖励函数。","breakpoint":"通用 LLM 极易陷入“单文化陷阱（反复生成同质反转/动量因子）”，须强约束残差去相关。","node_reasons":{"n4":"【④ Skill · 可复用方法】用经 RLVR（可验证奖励强化学习）微调的 27B 开源模型在受限 DSL 中夜间自动生成、编译、回测并去相关数千条 Alpha 表达式。","n7":"【⑦ 后训练调优 / 专有模型】用经 RLVR（可验证奖励强化学习）微调的 27B 开源模型在受限 DSL 中夜间自动生成、编译、回测并去相关数千条 Alpha 表达式。","n8":"【⑧ 工具与检查循环】用经 RLVR（可验证奖励强化学习）微调的 27B 开源模型在受限 DSL 中夜间自动生成、编译、回测并去相关数千条 Alpha 表达式。","n10":"【⑩ 研究员复核与闭环回写】用经 RLVR（可验证奖励强化学习）微调的 27B 开源模型在受限 DSL 中夜间自动生成、编译、回测并去相关数千条 Alpha 表达式。"},"notable_points":"透明度为 A 类（L1）；量化/规模现状：夜间全自动迭代数千条表达式，直接以夏普比率、低换手与残差低相关性为奖励函数。；核心边界：通用 LLM 极易陷入“单文化陷阱（反复生成同质反转/动量因子）”，须强约束残差去相关。","sources":"WorldQuant 官网、arXiv Alpha-GPT 系列论文、社区实录","year":"2025–2026"},{"id":"ubiquant","name":"九坤投资 (Ubiquant / 至知研究院)","track":"t6_quant","path":"p1","transparency":"A","evidence":"L1","aum":"中国头部全策略量化","nodes":["n6","n7","n8"],"summary":"2026.01.01 开源代码大模型 IQuest-Coder-V1 (40B) 登顶 SWE-bench Verified + “北溟”超算","breakthrough":"内部建 AI Lab、DataLab 与亿元级“北溟”超算；创始团队发起至知创新研究院开源 IQuest-Coder-V1 专攻自主软件工程与跨文件长上下文编程（此前产出 NeurIPS Spotlight E2Former）。","quant_metrics":"IQuest-Coder-V1 (40B) 在 SWE-bench Verified 取得开源顶尖成绩。","breakpoint":"国内量化策略实盘归因及内部 Agent 日活严格保密。","node_reasons":{"n6":"创始团队发起至知创新研究院，2026.01.01 开源新一代代码大模型 IQuest-Coder-V1 (40B)。","n7":"依托亿元级“北溟”GPU 超算集群与 AI Lab 强化学习底座专攻自主软件工程与跨文件长上下文编程。","n8":"IQuest-Coder-V1 在 SWE-bench Verified 登顶开源顶尖水准，支撑内部高频工程与多资产策略研发。"},"notable_points":"① 中国头部量化在“自主编程 Agent 底座”上的硬核外溢代表（此前 2025 亦产出 NeurIPS Spotlight 论文 E2Former）；实盘策略与日活保持高度保密。","sources":"至知创新研究院开源发布 (2026.01.01)、量子位 / MIT科技评论中国","year":"2025–2026"},{"id":"highflyer","name":"幻方量化 (High-Flyer / DeepSeek)","track":"t6_quant","path":"p1","transparency":"A","evidence":"L1","aum":"中国头部 AI 量化","nodes":["n6","n7","n8"],"summary":"万卡“萤火二号”超算孵化全球顶流 DeepSeek，以量化算力反向定义全球大模型推理成本曲线","breakthrough":"早期斥资 10 亿级建万卡超算全自动深度学习选股，独立孵化 DeepSeek（MLA/MoE/R1），主业退出中性策略专注纯量化多头与 AGI。","quant_metrics":"万卡 A100 集群；全球唯一由量化私募孵化顶级前沿通用大模型的孤例。","breakpoint":"量化主业高度黑箱，战略重心显著转向通用 AGI。","node_reasons":{"n6":"独立出资孵化全球顶流开源大模型 DeepSeek（MLA/MoE/R1 推理模型）。","n7":"早期斥资 10 亿级建成万卡 A100“萤火二号”超算平台，全自动深度学习驱动量化选股。","n8":"将底层算力与模型能力用于另类数据清洗、研报解析与代码回测。"},"notable_points":"① 全球唯一由量化私募孵化顶级通用大模型并反向改写全球推理成本曲线的孤例；资管主业已退出中性策略、专注纯量化多头并为 AGI 持续造血。","sources":"幻方官网 (high-flyer.cn)、主流财经媒体","year":"2025–2026"},{"id":"minghong","name":"明汯投资","track":"t6_quant","path":"p1","transparency":"B","evidence":"L2","aum":"中国 800 亿+ 量化","nodes":["n7","n8"],"summary":"强分布式工程与统计套利，公开提及深度学习与大规模算力，无 LLM Agent 架构披露","breakthrough":"传统深度学习与算力强。","quant_metrics":"无 Agent 披露。","breakpoint":"内部保密。","node_reasons":{"n7":"【⑦ 后训练调优 / 专有模型】传统深度学习与算力强。","n8":"【⑧ 工具与检查循环】传统深度学习与算力强。"},"notable_points":"透明度为 B 类（L2）；量化/规模现状：无 Agent 披露。；核心边界：内部保密。","sources":"国内行业媒体","year":"2025–2026"},{"id":"yanfu","name":"衍复投资","track":"t6_quant","path":"p1","transparency":"B","evidence":"L2","aum":"中国 800 亿+ 量化","nodes":["n7"],"summary":"强学术团队与深度学习风控泛化，未公开 LLM Agent 工作流","breakthrough":"深度学习风控。","quant_metrics":"无。","breakpoint":"内部保密。","node_reasons":{"n7":"【⑦ 后训练调优 / 专有模型】深度学习风控。"},"notable_points":"透明度为 B 类（L2）；量化/规模现状：无。；核心边界：内部保密。","sources":"国内行业媒体","year":"2025–2026"},{"id":"lingjun","name":"灵均投资","track":"t6_quant","path":"p1","transparency":"B","evidence":"L2","aum":"中国头部量化","nodes":["n6"],"summary":"高频出席 AI 量化峰会倡导创新，无具体 Agent 架构公开","breakthrough":"战略宣导层面。","quant_metrics":"无。","breakpoint":"内部保密。","node_reasons":{"n6":"【⑥ 大模型（大脑）】战略宣导层面。"},"notable_points":"透明度为 B 类（L2）；量化/规模现状：无。；核心边界：内部保密。","sources":"国内行业峰会","year":"2025–2026"},{"id":"rentech","name":"Renaissance Technologies (文艺复兴)","track":"t6_quant","path":"p1","transparency":"C","evidence":"L2","aum":"传奇纯量化","nodes":[],"summary":"绝对黑箱，无任何 LLM Agent 公开披露","breakthrough":"无。","quant_metrics":"无。","breakpoint":"绝对黑箱。","node_reasons":{},"notable_points":"透明度为 C 类（L2）；量化/规模现状：无。；核心边界：绝对黑箱。","sources":"公开检索","year":"2026"},{"id":"voleon","name":"Voleon Capital","track":"t6_quant","path":"p1","transparency":"C","evidence":"L2","aum":"纯 ML 驱动量化","nodes":[],"summary":"深耕非线性 ML 资产配置，未公开 LLM/Agent 生产细节","breakthrough":"无。","quant_metrics":"无。","breakpoint":"纯黑箱。","node_reasons":{},"notable_points":"透明度为 C 类（L2）；量化/规模现状：无。；核心边界：纯黑箱。","sources":"公开检索","year":"2026"},{"id":"blackstone_credit","name":"Blackstone Credit (BXCI / DocAI)","track":"t7_credit","path":"p1","transparency":"A","evidence":"L1","aum":"全球最大私募/二级信贷平台之一","nodes":["n2","n5","n8","n9"],"summary":"CTO John Stecher 主导自研文档智能平台 DocAI，全员推开检索信贷协议与债券契约 Covenants","breakthrough":"2024 底全员推开 DocAI，2025–2026 内部 Token 消耗大增，直连私募/二级信贷协议、债券契约保护/豁免条款检索并衔接财务建模。","quant_metrics":"全员推开生产运行，Token 消耗高速攀升（未披露精确节省小时数）。","breakpoint":"严格隔离在文档检索与条款核对，不具备自动核保签批或交易执行权。","node_reasons":{"n2":"CTO John Stecher 主导自研企业级安全文档平台 DocAI，2024 底全员推开。","n5":"打通私募/二级信贷协议、债券契约（Covenants）、投资授权与第三方尽调报告。","n8":"快速定位复杂保护/豁免条款并衔接财务模型搭建。","n9":"2025–2026 内部 Token 消耗大幅攀升，成为信贷与法务日常条款核查主力。"},"notable_points":"① 严格锁死在条款核对与文档智能，零自动核保签批或交易执行权，代表大型信用/另类巨头的务实边界。","sources":"Blackstone 官网、BI / Private Equity International (2024–2026)","year":"2024–2026"},{"id":"carlyle_credit","name":"Carlyle Group (Global Credit)","track":"t7_credit","path":"p1","transparency":"A","evidence":"L1","aum":"全球信贷巨头","nodes":["n4","n5","n8","n9"],"summary":"“自研 Foote Forward + 外采 Hebbia Matrix”双轨解析 SEC/VDR 文档与复核 IC Memo","breakthrough":"CIIO Lucia Soares 推动内部专有信贷解析工具 Foote Forward 与 ESG 工具 Brucie，外部采购 Hebbia Matrix 处理海量 VDR；信贷主管 Mark Jenkins 2026 公开警示 AI 数据中心私募信贷 SPV 担保漏洞。","quant_metrics":"双轨生产运行；未披露精确工时降幅。","breakpoint":"SPV 退出漏洞等结构性信贷风险完全锁死高级信贷专家人工判断。","node_reasons":{"n4":"【④ Skill · 可复用方法】CIIO Lucia Soares 推动内部专有信贷解析工具 Foote Forward 与 ESG 工具 Brucie，外部采购 Hebbia Matrix 处理海量 VDR；信贷主管 Mark Jenkins 2026 公开警示 AI 数据中心私募信贷 SPV 担保漏洞。","n5":"【⑤ 投研知识与资料】CIIO Lucia Soares 推动内部专有信贷解析工具 Foote Forward 与 ESG 工具 Brucie，外部采购 Hebbia Matrix 处理海量 VDR；信贷主管 Mark Jenkins 2026 公开警示 AI 数据中心私募信贷 SPV 担保漏洞。","n8":"【⑧ 工具与检查循环】CIIO Lucia Soares 推动内部专有信贷解析工具 Foote Forward 与 ESG 工具 Brucie，外部采购 Hebbia Matrix 处理海量 VDR；信贷主管 Mark Jenkins 2026 公开警示 AI 数据中心私募信贷 SPV 担保漏洞。","n9":"【⑨ 交付研究结果与证据 + 自主筛查】CIIO Lucia Soares 推动内部专有信贷解析工具 Foote Forward 与 ESG 工具 Brucie，外部采购 Hebbia Matrix 处理海量 VDR；信贷主管 Mark Jenkins 2026 公开警示 AI 数据中心私募信贷 SPV 担保漏洞。"},"notable_points":"透明度为 A 类（L1）；量化/规模现状：双轨生产运行；未披露精确工时降幅。；核心边界：SPV 退出漏洞等结构性信贷风险完全锁死高级信贷专家人工判断。","sources":"BI / New Private Markets / Index Ventures / 凯雷 2026 白皮书","year":"2024–2026"},{"id":"kkr_credit","name":"KKR (Credit \u0026 Markets)","track":"t7_credit","path":"p1","transparency":"B","evidence":"L1","aum":"全球另类信贷巨头","nodes":["n2","n5","n8","n9"],"summary":"同时为 Hebbia Matrix 与 9fin 核心公开客户，强化 MNPI 隔离下的杠杆金融与私募信贷尽调","breakthrough":"外采 Hebbia（VDR 句级溯源与 IC 初稿）+ 9fin（Private 9fin 保密交易与 MNPI 隔离）配合内部 KKR GenAI Innovations。","quant_metrics":"具名头部客户落地，未披露量化 ROI。","breakpoint":"MNPI 信息墙严密隔离私募与公开信贷，无自主核保或交易权。","node_reasons":{"n2":"【② Harness · 运行框架】外采 Hebbia（VDR 句级溯源与 IC 初稿）+ 9fin（Private 9fin 保密交易与 MNPI 隔离）配合内部 KKR GenAI Innovations。","n5":"【⑤ 投研知识与资料】外采 Hebbia（VDR 句级溯源与 IC 初稿）+ 9fin（Private 9fin 保密交易与 MNPI 隔离）配合内部 KKR GenAI Innovations。","n8":"【⑧ 工具与检查循环】外采 Hebbia（VDR 句级溯源与 IC 初稿）+ 9fin（Private 9fin 保密交易与 MNPI 隔离）配合内部 KKR GenAI Innovations。","n9":"【⑨ 交付研究结果与证据 + 自主筛查】外采 Hebbia（VDR 句级溯源与 IC 初稿）+ 9fin（Private 9fin 保密交易与 MNPI 隔离）配合内部 KKR GenAI Innovations。"},"notable_points":"透明度为 B 类（L1）；量化/规模现状：具名头部客户落地，未披露量化 ROI。；核心边界：MNPI 信息墙严密隔离私募与公开信贷，无自主核保或交易权。","sources":"Hebbia / 9fin 官方客户公告、Fortune","year":"2024–2026"},{"id":"apollo","name":"Apollo Global Management","track":"t7_credit","path":"p1","transparency":"B","evidence":"L1","aum":"~$700B+","nodes":["n5","n8"],"summary":"9fin 核心客户；建立“无墙”跨组合 AI 颠覆风险压力测试（无自研通用信贷核保 Agent）","breakthrough":"利用 9fin AI 债券情报辅助尽调，并对易受 GenAI 颠覆的软件借款人防御性减仓、芯片融资采用 3–5 年归零摊销（注意与同名英国保险商 Apollo/ibott 区分）。","quant_metrics":"未披露内部 Agent 提效数字。","breakpoint":"核心信用承保与抵押品折旧坚决由人工信贷委员会把关。","node_reasons":{"n5":"【⑤ 投研知识与资料】利用 9fin AI 债券情报辅助尽调，并对易受 GenAI 颠覆的软件借款人防御性减仓、芯片融资采用 3–5 年归零摊销（注意与同名英国保险商 Apollo/ibott 区分）。","n8":"【⑧ 工具与检查循环】利用 9fin AI 债券情报辅助尽调，并对易受 GenAI 颠覆的软件借款人防御性减仓、芯片融资采用 3–5 年归零摊销（注意与同名英国保险商 Apollo/ibott 区分）。"},"notable_points":"透明度为 B 类（L1）；量化/规模现状：未披露内部 Agent 提效数字。；核心边界：核心信用承保与抵押品折旧坚决由人工信贷委员会把关。","sources":"9fin 官宣、Apollo 高管 Akila Grewal 访谈","year":"2024–2026"},{"id":"ares","name":"Ares Management","track":"t7_credit","path":"p1","transparency":"B","evidence":"L1","aum":"~$460B+","nodes":["n5","n8"],"summary":"内部 Ares Intelligence 推进数据提取与被投企业运营映射 + 财富端合作 TIFIN AMP","breakthrough":"聚焦中后台数据清洗、AI/数据中心底层穿透敞口追踪与财富分发。","quant_metrics":"未披露具体提效数字。","breakpoint":"信贷定价与决策锁死人工。","node_reasons":{"n5":"【⑤ 投研知识与资料】聚焦中后台数据清洗、AI/数据中心底层穿透敞口追踪与财富分发。","n8":"【⑧ 工具与检查循环】聚焦中后台数据清洗、AI/数据中心底层穿透敞口追踪与财富分发。"},"notable_points":"透明度为 B 类（L1）；量化/规模现状：未披露具体提效数字。；核心边界：信贷定价与决策锁死人工。","sources":"Ares / TIFIN 官方合作公告","year":"2025–2026"},{"id":"centerbridge","name":"Centerbridge Partners","track":"t7_credit","path":"p1","transparency":"B","evidence":"L1","aum":"~$40B+","nodes":["n1","n8"],"summary":"资产端外接 AI 核保引擎：2026.04 与 Upstart 签 $12 亿远期流量协议承接 AI 核保资产包","breakthrough":"未自研内部 LLM Agent，但通过 $12 亿协议直接购买外部 AI 核保模型产出的消费信贷资产包。","quant_metrics":"2026.04 签署 $12 亿美元多年期远期流量协议。","breakpoint":"对外部 AI 模型设严格筛选边界与额度上限，保留底层风控最终否决权。","node_reasons":{"n1":"【① 目标与边界】未自研内部 LLM Agent，但通过 $12 亿协议直接购买外部 AI 核保模型产出的消费信贷资产包。","n8":"【⑧ 工具与检查循环】未自研内部 LLM Agent，但通过 $12 亿协议直接购买外部 AI 核保模型产出的消费信贷资产包。"},"notable_points":"透明度为 B 类（L1）；量化/规模现状：2026.04 签署 $12 亿美元多年期远期流量协议。；核心边界：对外部 AI 模型设严格筛选边界与额度上限，保留底层风控最终否决权。","sources":"Upstart \u0026 Centerbridge 官方新闻稿 (2026.04)","year":"2024–2026"},{"id":"oaktree","name":"Oaktree Capital (橡树资本)","track":"t7_credit","path":"p1","transparency":"B","evidence":"L2","aum":"~$200B+","nodes":["n5","n8"],"summary":"Howard Marks 对 AI 泡沫审慎，但工程端实招团队建内部 LLM + RAG 与信贷 Copilot","breakthrough":"公开招募 Head of AI Product Engineering 等岗位改造困境债/高收益债文档流。","quant_metrics":"无公开提效数字。","breakpoint":"违约回收率博弈 100% 归人类逆向判断。","node_reasons":{"n5":"【⑤ 投研知识与资料】公开招募 Head of AI Product Engineering 等岗位改造困境债/高收益债文档流。","n8":"【⑧ 工具与检查循环】公开招募 Head of AI Product Engineering 等岗位改造困境债/高收益债文档流。"},"notable_points":"透明度为 B 类（L2）；量化/规模现状：无公开提效数字。；核心边界：违约回收率博弈 100% 归人类逆向判断。","sources":"Oaktree 备忘录 / 招聘披露","year":"2024–2026"},{"id":"elliott","name":"Elliott Management (埃利奥特)","track":"t7_credit","path":"p1","transparency":"B","evidence":"L2","aum":"~$70B+","nodes":["n5","n8"],"summary":"挖角前黑石数据科学高管 Teresa Sweeney 执掌全球研究与数据科学，推进 AI 尽调","breakthrough":"用 AI 拆解繁杂财报治理文件，同时将“标的 AI 变现能力”列为激进维权核心议题。","quant_metrics":"无公开数字。","breakpoint":"代理权争夺、董事席位施压与法律诉讼 100% 归合伙人与顶级律所。","node_reasons":{"n5":"【⑤ 投研知识与资料】用 AI 拆解繁杂财报治理文件，同时将“标的 AI 变现能力”列为激进维权核心议题。","n8":"【⑧ 工具与检查循环】用 AI 拆解繁杂财报治理文件，同时将“标的 AI 变现能力”列为激进维权核心议题。"},"notable_points":"透明度为 B 类（L2）；量化/规模现状：无公开数字。；核心边界：代理权争夺、董事席位施压与法律诉讼 100% 归合伙人与顶级律所。","sources":"Hedgeweek 高管任命","year":"2024–2026"},{"id":"silverpoint","name":"Silver Point Capital","track":"t7_credit","path":"p1","transparency":"C","evidence":"L2","aum":"困境债/LME 巨头","nodes":["n5","n8"],"summary":"官网披露精干内部 AI/ML 团队配合 9fin/Octus 拆解复杂资本结构，LME 博弈锁死人工","breakthrough":"精干内部技术 + 垂直信贷情报库。","quant_metrics":"无。","breakpoint":"LME 债权人博弈 100% 锁死人工。","node_reasons":{"n5":"【⑤ 投研知识与资料】精干内部技术 + 垂直信贷情报库。","n8":"【⑧ 工具与检查循环】精干内部技术 + 垂直信贷情报库。"},"notable_points":"透明度为 C 类（L2）；量化/规模现状：无。；核心边界：LME 债权人博弈 100% 锁死人工。","sources":"Silver Point 官网 / 9fin","year":"2024–2026"},{"id":"dk","name":"Davidson Kempner (DK)","track":"t7_credit","path":"p1","transparency":"C","evidence":"L2","aum":"~$38B+","nodes":["n1"],"summary":"无自研 Agent 披露；CIO Tony Yoseloff 警示 GenAI 颠覆高杠杆软件私募信贷","breakthrough":"聚焦组合 AI 颠覆压力测试与风险规避（提醒软件债历史回收率常低于 40 美分）。","quant_metrics":"无。","breakpoint":"全链路保守。","node_reasons":{"n1":"【① 目标与边界】聚焦组合 AI 颠覆压力测试与风险规避（提醒软件债历史回收率常低于 40 美分）。"},"notable_points":"透明度为 C 类（L2）；量化/规模现状：无。；核心边界：全链路保守。","sources":"Hedgeweek 访谈","year":"2025–2026"},{"id":"sculptor_et_al","name":"Sculptor / Canyon / King Street / Brigade","track":"t7_credit","path":"p1","transparency":"C","evidence":"L3","aum":"传统困境债四强","nodes":["n5","n8"],"summary":"均无自研 Agent 披露，一致外采 9fin / Octus-Hebbia MCP / Harvey 拆解数百页契约漏洞","breakthrough":"通过垂直外包底座提速 Permitted Indebtedness / J.Crew 资产转移漏洞排查。","quant_metrics":"无。","breakpoint":"契约中一个标点偏差即可能损失数亿美元，必须经律师与资深分析师逐字核验。","node_reasons":{"n5":"【⑤ 投研知识与资料】通过垂直外包底座提速 Permitted Indebtedness / J.Crew 资产转移漏洞排查。","n8":"【⑧ 工具与检查循环】通过垂直外包底座提速 Permitted Indebtedness / J.Crew 资产转移漏洞排查。"},"notable_points":"透明度为 C 类（L3）；量化/规模现状：无。；核心边界：契约中一个标点偏差即可能损失数亿美元，必须经律师与资深分析师逐字核验。","sources":"9fin / Octus-Hebbia 生态与行业侧证","year":"2024–2026"},{"id":"abundance","name":"Abundance","track":"t8_ainative","path":"p2","transparency":"C","evidence":"L2","aum":"$100M Seed (2026.04)","nodes":["n1","n6","n8","n9"],"summary":"Instacart 联创 Apoorva Mehta 创立，Sequoia/Lux/Jump 参投，~10 人驱使数千 Agent 全自动选股下单","breakthrough":"定位“去人类 PM”的原生 AI 美股多空基金，数千自主推理 Agent 端到端包办寻源、基本面研究、选多空、定仓与全自动执行，技术全部闭源内化。","quant_metrics":"2026.04 公开 $100M 种子轮融资，核心团队仅约 10 人；无公开审计实盘业绩与 AUM。","breakpoint":"初期主要跑自有资金，完全黑盒；未来转向外部机构 LP 时将面临极严归因与风控拷问。","node_reasons":{"n1":"最激进突破：定位“去人类 PM”，部分成熟美股多空策略已无实时人工干预全自动定仓与下单。","n6":"重度依赖前沿多步金融推理大模型（如 o3 级推理能力）驱动决策逻辑。","n8":"仅 ~10 名工程师维护数千个自主 Agent，端到端全网寻源、研究、定仓与执行。","n9":"自主完成寻源→深度研究→多空选择→执行全闭环。"},"notable_points":"① Instacart 联创 Apoorva Mehta 创立，2026.04 获 Sequoia、Lux Capital、Jump Trading、Peak XV 等 $100M 种子轮融资；② 目前主要交易自有资金且完全黑盒，尚无公开审计实盘业绩，是检验“路径二全自动派”能否跑通的头号风向标。","sources":"Hedgeweek / Investing.com / AI Street / Dealroom (2026.04)","year":"2026"},{"id":"poesis","name":"Poesis (AI Clarity 策略)","track":"t8_ainative","path":"p2","transparency":"B","evidence":"L1","aum":"自有资金实盘 (2026.08起)","nodes":["n3","n4","n5","n8","n10"],"summary":"原 Capital Group 明星 PM + 原高盛全球 ML 主管创立，Agent 每日研究提案 + 人类逐笔签字执行","breakthrough":"~10 人团队跑 80–100 只美股大盘股（3 年持有期 + 动态 Beta 做空股指对冲）；用多 Agent 替代初级研究员，但硬性锁定“Proposing vs. Disposing”人类逐笔审批签字门禁，计划 2027 初向机构 LP 开放。","quant_metrics":"2026.08 启动自有资金实盘；团队 ~10 人（长期目标 \u003c100 人）；周期 \u003c半年暂无公开净值。","breakpoint":"主动放弃全自动下单以换取机构 LP 合规信任，尚未经历完整熊牛周期检验。","node_reasons":{"n3":"将原 Capital Group 明星 PM 与原高盛全球 ML 主管的投资纪律和风控边界直接编码进规则层。","n4":"把 80–100 只美股大盘股的 3 年基本面跟踪 + 动态 Beta 做空股指对冲封装为标准多 Agent 流程。","n5":"每日交叉验证财务数据、基本面研究与市场下行预警信号。","n8":"多 Agent 自动执行日常研究、数据验证与交易时机测算。","n10":"核心治理机制“Proposing vs. Disposing”：Agent 每日生成交易提案，但每一笔交易必须经人类团队审核签字才执行。"},"notable_points":"① 2026.08 以自有资金启动实盘，计划 2027 初向外部机构 LP 开放；② 完美对照 Abundance：同样是硅谷顶配原生 AI 基金，老牌买方出身的合伙人主动放弃自动下单权，以换取养老金/捐赠基金 LP 的受托信任与 SEC 审计合规。","sources":"Business Wire / Poesis 官网 / Morningstar / HedgeCo (2026.11)","year":"2026"},{"id":"standardsignal","name":"Standard Signal (YC S26)","track":"t8_ainative","path":"p2","transparency":"B","evidence":"L2","aum":"早期 LP ($100k起投)","nodes":["n1","n7","n8"],"summary":"原 Phind CEO Michael Royzen 创立，1–2 人团队主打全程无人在环（No-Human-in-the-Loop）自动下单","breakthrough":"利用定制金融推理模型（CoT）扫描宏观与基本面非对称拐点，在代码级硬风控参数内端到端全自动执行交易。","quant_metrics":"自称实盘 Sharpe \u003e 3，但无第三方审计、无公开 AUM 与实盘时长。","breakpoint":"1–2 人极简团队在机构尽调（ODD）、合规牌照与极端行情熔断上高度脆弱。","node_reasons":{"n1":"明确主打“研究到实盘执行全程无人在环（No-Human-in-the-Loop）”，靠代码级硬风控兜底。","n7":"使用定制金融推理模型（CoT）扫描宏观与基本面非对称拐点。","n8":"端到端自动将推理结论转为实盘订单执行。"},"notable_points":"① YC Spring 2026 毕业，前 AI 搜索引擎 Phind CEO Michael Royzen 创立，核心团队仅 1–2 人；② 已向早期 LP 开放（$100k 起投），自称实盘 Sharpe \u003e 3 但无第三方审计、无公开 AUM，极简团队在机构尽调（ODD）上风险显著。","sources":"Y Combinator S26 / Opalesque / Standard Signal 官网 (2026)","year":"2026"},{"id":"numerai","name":"Numerai","track":"t8_ainative","path":"p2","transparency":"A","evidence":"L1","aum":"\u003e$900M (2026底)","nodes":["n1","n5","n7","n10"],"summary":"唯一跨入近十亿美元门槛的 AI 原生股票对冲基金（获 JPMAM $500M 授信，逼近 $10 亿软关闭）","breakthrough":"通过加密质押赏罚机制聚合全球数千数据科学家的 ML 模型形成统一 Meta-Model 实盘交易全球市场中性股票，完美绕开传统雇员 IP 博弈。","quant_metrics":"2024 净回报 25.45% / Sharpe 2.75；2025.08 获 JPMorgan AM 最高 $500M 容量授信；2026 底 AUM 破 $9 亿逼近 $10 亿软关闭。","breakpoint":"底层属传统监督 ML 集成而非 LLM 多 Agent 推理；策略容量逼近 $10 亿天花板。","node_reasons":{"n1":"以去中心化加密质押赏罚机制彻底绕开传统雇员 IP 博弈，系统化自动执行全球股票市场中性组合。","n5":"向全球数千名数据科学家提供加密标准化特征数据池。","n7":"将全球数千个独立 ML 模型集成为统一 Meta-Model。","n10":"基于实盘样本外表现对贡献模型自动赏罚（质押 NMR 销毁/奖励），实现强进化闭环。"},"notable_points":"① 2024 净回报 25.45% / Sharpe 2.75，2025.08 获 JPMorgan Asset Management 高达 $500M 容量授信，2026 年底 AUM 突破 $9 亿逼近 $10 亿软关闭线——是目前唯一跨入近十亿美元门槛的 AI 原生股票对冲基金；② 需注意底层属传统监督 ML 集成而非 LLM 多 Agent。","sources":"Numerai 官方公告、AI Street、Fintech Global (2025–2026)","year":"2025–2026"},{"id":"glilot","name":"Glilot AI (2026.12 新发)","track":"t8_ainative","path":"p2","transparency":"B","evidence":"L2","aum":"目标募资 $200M","nodes":["n2","n5","n8","n10"],"summary":"以色列顶级 VC Glilot 发起，AI 贯穿科技中盘股研究/风控，人类 PM 保留最终拍板权","breakthrough":"2026 全年内部试点、2026.12 正式公开，由前 Sphera/ION PM Or Shoham 掌舵聚焦 $50B 以下科技中盘股，目标 2027H1 募资 $200M。","quant_metrics":"目标募资 $200M；尚无公开实盘业绩。","breakpoint":"本质是 AI 深度武装的垂直科技多空基金，不放开自动下单。","node_reasons":{"n2":"【② Harness · 运行框架】2026 全年内部试点、2026.12 正式公开，由前 Sphera/ION PM Or Shoham 掌舵聚焦 $50B 以下科技中盘股，目标 2027H1 募资 $200M。","n5":"【⑤ 投研知识与资料】2026 全年内部试点、2026.12 正式公开，由前 Sphera/ION PM Or Shoham 掌舵聚焦 $50B 以下科技中盘股，目标 2027H1 募资 $200M。","n8":"【⑧ 工具与检查循环】2026 全年内部试点、2026.12 正式公开，由前 Sphera/ION PM Or Shoham 掌舵聚焦 $50B 以下科技中盘股，目标 2027H1 募资 $200M。","n10":"【⑩ 研究员复核与闭环回写】2026 全年内部试点、2026.12 正式公开，由前 Sphera/ION PM Or Shoham 掌舵聚焦 $50B 以下科技中盘股，目标 2027H1 募资 $200M。"},"notable_points":"透明度为 B 类（L2）；量化/规模现状：目标募资 $200M；尚无公开实盘业绩。；核心边界：本质是 AI 深度武装的垂直科技多空基金，不放开自动下单。","sources":"Fortune / BI / Globes / Dealroom (2026.12)","year":"2026"},{"id":"formenos","name":"Formenos","track":"t8_ainative","path":"p2","transparency":"C","evidence":"L2","aum":"早期私募保密","nodes":["n4","n5","n8"],"summary":"前 Palantir/a16z scout 创立的 AI-Native 科技多空私募，面向硅谷创始人 LP","breakthrough":"试图用专有 Agent 管线替代初级分析师团队。","quant_metrics":"AUM 与业绩保密。","breakpoint":"高度黑箱，下单边界未公开。","node_reasons":{"n4":"【④ Skill · 可复用方法】试图用专有 Agent 管线替代初级分析师团队。","n5":"【⑤ 投研知识与资料】试图用专有 Agent 管线替代初级分析师团队。","n8":"【⑧ 工具与检查循环】试图用专有 Agent 管线替代初级分析师团队。"},"notable_points":"透明度为 C 类（L2）；量化/规模现状：AUM 与业绩保密。；核心边界：高度黑箱，下单边界未公开。","sources":"Formenos 官网","year":"2026"},{"id":"intelligent_alpha","name":"Intelligent Alpha (GPT / 原 LIVR ETF)","track":"t8_ainative","path":"p2","transparency":"A","evidence":"L1","aum":"~$20.7M","nodes":["n3","n6","n9"],"summary":"多 LLM 模拟传奇投资人投委会的公开 ETF（2026 YTD 仅 +0.4%–0.5%，规模仍小）","breakthrough":"“Investor X”将 GPT/Claude/Gemini 组合成虚拟投委会模拟巴菲特/德鲁肯米勒框架选股，2025.09 由 LIVR 更名 GPT。","quant_metrics":"2024.09 上线至 2026 底累计 +16%–18%，2026 YTD 仅约 +0.4%–0.5%，AUM ~$20.7M。","breakpoint":"偏提示词角色扮演，深度建模与风控弱，未证明稳定跑赢标普的 Alpha。","node_reasons":{"n3":"【③ AGENTS.md · 工作规则】“Investor X”将 GPT/Claude/Gemini 组合成虚拟投委会模拟巴菲特/德鲁肯米勒框架选股，2025.09 由 LIVR 更名 GPT。","n6":"【⑥ 大模型（大脑）】“Investor X”将 GPT/Claude/Gemini 组合成虚拟投委会模拟巴菲特/德鲁肯米勒框架选股，2025.09 由 LIVR 更名 GPT。","n9":"【⑨ 交付研究结果与证据 + 自主筛查】“Investor X”将 GPT/Claude/Gemini 组合成虚拟投委会模拟巴菲特/德鲁肯米勒框架选股，2025.09 由 LIVR 更名 GPT。"},"notable_points":"透明度为 A 类（L1）；量化/规模现状：2024.09 上线至 2026 底累计 +16%–18%，2026 YTD 仅约 +0.4%–0.5%，AUM ~$20.7M。；核心边界：偏提示词角色扮演，深度建模与风控弱，未证明稳定跑赢标普的 Alpha。","sources":"OCC 公告 / Intelligent Alpha 官网 / ETF.com","year":"2025–2026"},{"id":"equbot","name":"EquBot (AIEQ ETF)","track":"t8_ainative","path":"p2","transparency":"A","evidence":"L1","aum":"~$101M–$105M","nodes":["n5","n7"],"summary":"2017 上线的首只 IBM Watson 选股 ETF，9 年实盘 AUM 停滞在 ~$1 亿","breakthrough":"上一代 IBM Watson NLP/ML 每日对数千美股打分并月度再平衡。","quant_metrics":"9 年实盘，2026 底 AUM ~$1.01–1.05 亿，Morningstar 中性评级。","breakpoint":"非现代推理多 Agent，长期超额收益不稳定。","node_reasons":{"n5":"【⑤ 投研知识与资料】上一代 IBM Watson NLP/ML 每日对数千美股打分并月度再平衡。","n7":"【⑦ 后训练调优 / 专有模型】上一代 IBM Watson NLP/ML 每日对数千美股打分并月度再平衡。"},"notable_points":"透明度为 A 类（L1）；量化/规模现状：9 年实盘，2026 底 AUM ~$1.01–1.05 亿，Morningstar 中性评级。；核心边界：非现代推理多 Agent，长期超额收益不稳定。","sources":"Amplify ETFs / SEC / Morningstar","year":"2025–2026"},{"id":"qraft","name":"Qraft (QRFT 清盘 / AMOM→AIED)","track":"t8_ainative","path":"p2","transparency":"A","evidence":"L1","aum":"QRFT 已清盘","nodes":["n7","n8"],"summary":"重要反面实证：旗舰美股 AI ETF QRFT 于 2026.07 清盘，AMOM 更名交由 Defiance 运营","breakthrough":"曾获软银 $1.46 亿投资，2026 公开 C 端 AI ETF 商业化遇挫后收缩转向 B2B 执行引擎 AXE 与香港多策略基金。","quant_metrics":"QRFT 2026.07 清盘（清盘前 AUM \u003c$20M）；AMOM 2026.10 改名 AIED；母公司持续亏损。","breakpoint":"证明纯公开 AI ETF 载体难以靠“AI 概念”长期跑赢大盘与留住规模。","node_reasons":{"n7":"深度学习选股与动量因子模型。","n8":"B2B 智能交易执行引擎 AXE。"},"notable_points":"① 【纯公开 AI ETF 重要反面实证】曾获软银 $1.46 亿投资的 Qraft，旗舰美股 AI ETF（QRFT）已于 2026 年 7 月清盘（清盘前 AUM 不足 $2,000 万），AMOM 于 2026 年 10 月改名交由 Defiance 发行（AIED）；母公司持续亏损并收缩转向 B2B。","sources":"Defiance ETFs / GAII Institute / StockAnalysis (2026.07–10)","year":"2026"},{"id":"multiplier","name":"Multiplier (原 WithAI, YC S26)","track":"t8_ainative","path":"p25","transparency":"B","evidence":"L2","aum":"$6M Seed (2026.08)","nodes":["n2","n4","n8"],"summary":"专攻 $2.5 亿–$50 亿独立股票基金的私有云 Agent Harness，获 Lux 领投及桥水两位联席 CIO 参投","breakthrough":"前桥水投研 Ian McInnis 创立，把大模型当作大脑、自己提供部署在基金私有云内的“软件身体（Coding Agent Harness）”，零泄露打通 Bloomberg/FactSet/Tegus/Snowflake。","quant_metrics":"2026.08 完成 $6M 种子轮（Lux Capital + 桥水两 Co-CIO + Fortress 董事长参投）。","breakpoint":"仅提供右半边工程底座，Alpha 仍靠基金自建左半边；不碰自动下单。","node_reasons":{"n2":"将大行级 Agent Harness 商品化，直接部署在 $2.5 亿–$50 亿独立股票基金的私有云内，实现零数据泄露。","n4":"把渠道调研、专家纪要、财务模型更新封装为买方开箱即用的 Coding Agent 工作流。","n8":"原生安全打通 Bloomberg、FactSet、Tegus、Snowflake 等买方核心数据源。"},"notable_points":"① YC S26，2026.08 获 Lux Capital 领投 $6M 种子轮，桥水两位联席 CIO（Greg Jensen、Karen Karniol-Tambour）与 Fortress 董事长亲自参投；② 早期客户 Mercator Partners 反馈其正将分析师“80% 找资料 / 20% 做判断”的比例彻底翻转。","sources":"Business Wire / Business Insider / Multiplier 官网 (2026.08)","year":"2026"},{"id":"rogo","name":"Rogo","track":"t8_ainative","path":"p25","transparency":"B","evidence":"L2","aum":"估值 $37.5B / ARR \u003e$100M","nodes":["n2","n4","n5","n8"],"summary":"2026.12 E 轮 $400M 估值飙至 $37.5 亿、ARR 破 $1 亿，覆盖全球前八大投行中的七家及大批买方","breakthrough":"华尔街增速最快垂直金融 Agent 平台，2026 年 ARR 暴增近 6 倍，核心自动化起草 IC 备忘录、尽调、财务建模与 Pitchbook。","quant_metrics":"2026.12 E 轮 $400M（Bessemer + GC 领投），估值 $37.5 亿，ARR \u003e$1 亿。","breakpoint":"基因偏投行/PE 并购尽调与文本表格重工，二级量化 Alpha 与交易执行较浅。","node_reasons":{"n2":"企业级安全隔离与投行/买方合规工作流底座。","n4":"将 IC Memo 起草、可比公司表、尽调与 Pitchbook 封装为标准金融 Agent 模板。","n5":"整合公开财报与机构私有交易文档。","n8":"自动化财务建模与结构化表格抽取。"},"notable_points":"① 【2026 华尔街垂直 AI 估值神话】2025.04 B 轮 $350M → 2026.01 C 轮 $750M → 2026.04 D 轮 $2B → 2026.12 E 轮 $400M 估值飙至 $37.5 亿，ARR 暴增近 6 倍破 $1 亿，拿下全球前八大投行中的七家及大批买方。","sources":"PR Newswire / Rogo 官网 / Sacra (2026.12)","year":"2026"},{"id":"alphasense","name":"AlphaSense (SuperAnalyst)","track":"t8_ainative","path":"p25","transparency":"A","evidence":"L2","aum":"ARR \u003e$700M (冲刺2027 IPO)","nodes":["n5","n8","n9"],"summary":"ARR 破 $7 亿，整合 Tegus + Canalyst（超 5 亿文档），推出自主投研 Agent SuperAnalyst","breakthrough":"凭独家卖方研报+专家访谈+可驱动财务模型内容护城河，推出 SuperAnalyst 全天候执行论点压力测试、一致预期差挖掘与组合风险监控。","quant_metrics":"2026 ARR 突破 $7 亿；超 5 亿文档库（含 1,700+ 卖方研报源）。","breakpoint":"聚焦研究漏斗上半段，不涉组合优化与下单，企业订阅昂贵。","node_reasons":{"n5":"整合 Tegus（专家访谈）+ Canalyst（可驱动模型）+ 1,700+ 卖方研报，坐拥超 5 亿份独家文档护城河。","n8":"自动生成可比公司表并跨库抽取财务指标。","n9":"推出自主投研 Agent SuperAnalyst，全天候执行投研论点压力测试、挖掘一致预期差与组合风险监控。"},"notable_points":"① 2026 年 ARR 突破 $7 亿美元并冲刺 2027 IPO，是商业化规模最大的买方 AI 投研平台，印证“独家内容库 + Agent 工作流”的顶级变现力。","sources":"AlphaSense 官网 / Dealroom (2026)","year":"2026"},{"id":"hebbia","name":"Hebbia (Matrix)","track":"t8_ainative","path":"p25","transparency":"B","evidence":"L2","aum":"B轮 $130M / 估值 $700M","nodes":["n5","n8","n9"],"summary":"覆盖约 40% 头部资管的多文档推理与句级/格级溯源矩阵，并打通 Octus MCP","breakthrough":"Matrix 擅长跨数千页 VDR/10-K/信贷契约并行拆解与严格溯源引用，成为信贷与基本面买方公共文档底座。","quant_metrics":"2024.07 B 轮 $130M（a16z 领投，估值 $700M），累计融资 ~$161M。","breakpoint":"面临通用模型长上下文与 Rogo/Multiplier 的双向挤压。","node_reasons":{"n5":"【⑤ 投研知识与资料】Matrix 擅长跨数千页 VDR/10-K/信贷契约并行拆解与严格溯源引用，成为信贷与基本面买方公共文档底座。","n8":"【⑧ 工具与检查循环】Matrix 擅长跨数千页 VDR/10-K/信贷契约并行拆解与严格溯源引用，成为信贷与基本面买方公共文档底座。","n9":"【⑨ 交付研究结果与证据 + 自主筛查】Matrix 擅长跨数千页 VDR/10-K/信贷契约并行拆解与严格溯源引用，成为信贷与基本面买方公共文档底座。"},"notable_points":"透明度为 B 类（L2）；量化/规模现状：2024.07 B 轮 $130M（a16z 领投，估值 $700M），累计融资 ~$161M。；核心边界：面临通用模型长上下文与 Rogo/Multiplier 的双向挤压。","sources":"Hebbia 官网 / Index Ventures / Octus 公告","year":"2024–2026"},{"id":"daloopa","name":"Daloopa (Daloopa MCP)","track":"t8_ainative","path":"p25","transparency":"A","evidence":"L2","aum":"5,500+ 上市公司覆盖","nodes":["n5","n8","n9"],"summary":"推出 Daloopa MCP 成为买方 Agent 的“防幻觉三表数值底座”（准确率 \u003e99%+单元格溯源）","breakthrough":"覆盖 5,500+ 全球上市公司三表与 KPI，每个单元格自带一键回溯原文件审计链，可省高达 70% 首次覆盖建模与财报季滚算耗时。","quant_metrics":"覆盖 5,500+ 上市公司；宣称准确率 \u003e99%，省时高达 70%。","breakpoint":"纯高纯度财务数值与建模底座，不做定性推理或交易执行。","node_reasons":{"n5":"覆盖 5,500+ 全球上市公司三表与细粒度 KPI，宣称准确率 \u003e99%。","n8":"2025–2026 推出 Daloopa MCP 与 Excel 插件，成为买方自研 Agent 与 Perplexity Finance 的防幻觉数值底座。","n9":"每个单元格自带一键回溯原始 SEC/财报文件的审计溯源链，可省高达 70% 首次覆盖与财报季滚算耗时。"},"notable_points":"① 解决金融 Agent 最致命的“三表数字错行与幻觉”问题，是买方做基本面建模 Agent 绕不开的数值基础设施。","sources":"Daloopa 官网 / TerminalValue (2025–2026)","year":"2025–2026"},{"id":"endex","name":"Endex","track":"t8_ainative","path":"p25","transparency":"B","evidence":"L2","aum":"OpenAI Startup Fund $14M","nodes":["n4","n8","n9"],"summary":"深度嵌入 Excel 的推理建模 Agent，自然语言建三表/DCF 并附 SEC 原文引文审计","breakthrough":"解决传统 Chat 包装器破坏 Excel 公式链和幻觉的痛点，原生运行于 Excel 环境。","quant_metrics":"获 OpenAI Startup Fund 领投 $14M。","breakpoint":"高度绑定 OpenAI 与 Excel 单点建模场景。","node_reasons":{"n4":"【④ Skill · 可复用方法】解决传统 Chat 包装器破坏 Excel 公式链和幻觉的痛点，原生运行于 Excel 环境。","n8":"【⑧ 工具与检查循环】解决传统 Chat 包装器破坏 Excel 公式链和幻觉的痛点，原生运行于 Excel 环境。","n9":"【⑨ 交付研究结果与证据 + 自主筛查】解决传统 Chat 包装器破坏 Excel 公式链和幻觉的痛点，原生运行于 Excel 环境。"},"notable_points":"透明度为 B 类（L2）；量化/规模现状：获 OpenAI Startup Fund 领投 $14M。；核心边界：高度绑定 OpenAI 与 Excel 单点建模场景。","sources":"OpenAI 官方案例 / BI / Endex 官网","year":"2025–2026"},{"id":"openhelm","name":"OpenHelm","track":"t8_ainative","path":"p25","transparency":"B","evidence":"L2","aum":"早期买方基础设施","nodes":["n2","n4","n8"],"summary":"基于 Claude Code 的受治理买方后台 Agent 编排与审计平台，自动化财报季多标的横扫","breakthrough":"提供合规日志、凭证托管与审计追踪，帮中小多空基金在不扩招初级分析师下扩大覆盖池。","quant_metrics":"早期阶段，融资额与头部客户名单披露极少。","breakpoint":"早期基础设施，未触及实盘交易。","node_reasons":{"n2":"【② Harness · 运行框架】提供合规日志、凭证托管与审计追踪，帮中小多空基金在不扩招初级分析师下扩大覆盖池。","n4":"【④ Skill · 可复用方法】提供合规日志、凭证托管与审计追踪，帮中小多空基金在不扩招初级分析师下扩大覆盖池。","n8":"【⑧ 工具与检查循环】提供合规日志、凭证托管与审计追踪，帮中小多空基金在不扩招初级分析师下扩大覆盖池。"},"notable_points":"透明度为 B 类（L2）；量化/规模现状：早期阶段，融资额与头部客户名单披露极少。；核心边界：早期基础设施，未触及实盘交易。","sources":"OpenHelm 官网 / GitHub","year":"2025–2026"},{"id":"portrait","name":"Portrait Analytics","track":"t8_ainative","path":"p25","transparency":"B","evidence":"L2","aum":"前 Baupost 分析师创立","nodes":["n5","n9"],"summary":"面向基本面长仓与多策略的强溯源深度个股初筛与催化剂追踪，数周初筛压至数小时","breakthrough":"由买方老兵打造，强溯源生成投资假设与持续催化剂监控。","quant_metrics":"将数周初筛调研压至数小时。","breakpoint":"偏定性案头初筛，缺 Daloopa 级细粒度建模。","node_reasons":{"n5":"【⑤ 投研知识与资料】由买方老兵打造，强溯源生成投资假设与持续催化剂监控。","n9":"【⑨ 交付研究结果与证据 + 自主筛查】由买方老兵打造，强溯源生成投资假设与持续催化剂监控。"},"notable_points":"透明度为 B 类（L2）；量化/规模现状：将数周初筛调研压至数小时。；核心边界：偏定性案头初筛，缺 Daloopa 级细粒度建模。","sources":"Portrait 官网 / Unusual Ventures","year":"2025–2026"},{"id":"aiera_blueflame_noetica","name":"Aiera / BlueFlame / Noetica (2026 并购整合潮)","track":"t8_ainative","path":"p25","transparency":"B","evidence":"L2","aum":"三大垂直平台被并购","nodes":["n2","n5","n8"],"summary":"2026 买方 AI 底座并购潮：BlueMatrix 收 Aiera、Datasite 收 BlueFlame、汤森路透收 Noetica","breakthrough":"Aiera 攻克卖方研报 AI 版权合规分发；BlueFlame 专攻另类资管 VDR；Noetica 专攻私募信贷条款图谱（2026.02 被汤森路透收购）。","quant_metrics":"三笔标志性 2026 并购验证垂直工具单点变现向大平台收拢趋势。","breakpoint":"均为合规管道或文档中间层，不涉策略交易。","node_reasons":{"n2":"【② Harness · 运行框架】Aiera 攻克卖方研报 AI 版权合规分发；BlueFlame 专攻另类资管 VDR；Noetica 专攻私募信贷条款图谱（2026.02 被汤森路透收购）。","n5":"【⑤ 投研知识与资料】Aiera 攻克卖方研报 AI 版权合规分发；BlueFlame 专攻另类资管 VDR；Noetica 专攻私募信贷条款图谱（2026.02 被汤森路透收购）。","n8":"【⑧ 工具与检查循环】Aiera 攻克卖方研报 AI 版权合规分发；BlueFlame 专攻另类资管 VDR；Noetica 专攻私募信贷条款图谱（2026.02 被汤森路透收购）。"},"notable_points":"透明度为 B 类（L2）；量化/规模现状：三笔标志性 2026 并购验证垂直工具单点变现向大平台收拢趋势。；核心边界：均为合规管道或文档中间层，不涉策略交易。","sources":"Morningstar / Axios / Thomson Reuters (2026)","year":"2026"},{"id":"mcp_ecosystem","name":"Anthropic MCP + 金融数据巨头生态","track":"t8_ainative","path":"p25","transparency":"A","evidence":"L2","aum":"事实行业标准","nodes":["n2","n8"],"summary":"MCP 捐赠 Linux 基金会，2026 年 FactSet / Moody\u0027s / LSEG / Daloopa / Perplexity 全面上线官方 MCP Server","breakthrough":"彻底统一买方 Agent 连接金融终端与内部数仓的中间件标准；Claude for Financial Services 获 NBIM、Bridgewater 等采用。","quant_metrics":"FactSet/Moody\u0027s/LSEG/Daloopa 等全线原生支持 MCP。","breakpoint":"官方参考架构仍明确要求人类最终签字（Human Sign-Off）。","node_reasons":{"n2":"【② Harness · 运行框架】彻底统一买方 Agent 连接金融终端与内部数仓的中间件标准；Claude for Financial Services 获 NBIM、Bridgewater 等采用。","n8":"【⑧ 工具与检查循环】彻底统一买方 Agent 连接金融终端与内部数仓的中间件标准；Claude for Financial Services 获 NBIM、Bridgewater 等采用。"},"notable_points":"透明度为 A 类（L2）；量化/规模现状：FactSet/Moody\u0027s/LSEG/Daloopa 等全线原生支持 MCP。；核心边界：官方参考架构仍明确要求人类最终签字（Human Sign-Off）。","sources":"Anthropic / Linux Foundation / PR Newswire","year":"2025–2026"},{"id":"kelai_earthian","name":"KelAI (YC S26) / Earthian AI / Axyon / Kavout","track":"t8_ainative","path":"p25","transparency":"B","evidence":"L2","aum":"买方信号与风险基础设施","nodes":["n5","n7","n8"],"summary":"KelAI ($5M 种子，自主回测验证)、Earthian ($112M Pre-Seed 风险 SLM)、Axyon/Kavout（甄别非独立对冲基金）","breakthrough":"补齐对冲基金信号验证、地缘/气候风险小模型与 Prosumer 多 Agent 投研工具版图。","quant_metrics":"KelAI $5M 种子轮；Earthian $112M 股权+债权 Pre-Seed。","breakpoint":"均为 B2B/SaaS 工具或信号供应商，无独立实盘对冲基金净值。","node_reasons":{"n5":"【⑤ 投研知识与资料】补齐对冲基金信号验证、地缘/气候风险小模型与 Prosumer 多 Agent 投研工具版图。","n7":"【⑦ 后训练调优 / 专有模型】补齐对冲基金信号验证、地缘/气候风险小模型与 Prosumer 多 Agent 投研工具版图。","n8":"【⑧ 工具与检查循环】补齐对冲基金信号验证、地缘/气候风险小模型与 Prosumer 多 Agent 投研工具版图。"},"notable_points":"透明度为 B 类（L2）；量化/规模现状：KelAI $5M 种子轮；Earthian $112M 股权+债权 Pre-Seed。；核心边界：均为 B2B/SaaS 工具或信号供应商，无独立实盘对冲基金净值。","sources":"YC / Entrepreneur / SimCorp / Kavout","year":"2025–2026"},{"id":"rdagent","name":"Microsoft RD-Agent-Quant (Qlib)","track":"t8_ainative","path":"os","transparency":"A","evidence":"L3","aum":"开源学术蓝图","nodes":["n4","n8","n10"],"summary":"MSRA 开源：Co-STEER 写码 + 多臂老虎机调度实现因子-模型全自动协同演化（2× 收益、因子少 70%+）","breakthrough":"打通“提假设 → 写码 → Qlib 回测 → 指标归因 → 自动迭代下一轮因子/模型”全闭环。","quant_metrics":"论文回测相比 Alpha158/360 实现 2× 年化收益且因子数量减少 70%+。","breakpoint":"纯历史回测验证，未经历实盘冲击成本、滑点与流动性枯竭考验。","node_reasons":{"n4":"将量化因子假设提出、代码实现与模型调优封装为协同研发模块。","n8":"Co-STEER 代码生成 Agent 自动编写可执行策略并在 Qlib 历史管道跑回测。","n10":"用多臂老虎机（Multi-Armed Bandit）调度器根据回测指标自动反馈、演化下一轮因子与模型。"},"notable_points":"① 微软亚洲研究院开源标杆，论文回测相比 Alpha158/360 实现 2× 年化收益且因子数少 70%+；但必须清醒认识它属于 L3 历史回测，尚未经过实盘冲击成本与极端流动性枯竭检验。","sources":"Microsoft Research 论文 \u0026 GitHub (microsoft/RD-Agent)","year":"2025–2026"},{"id":"tradingagents","name":"TauricResearch TradingAgents","track":"t8_ainative","path":"os","transparency":"A","evidence":"L3","aum":"开源学术蓝图","nodes":["n3","n9"],"summary":"LangGraph 编排基本面/宏观/情绪/技术 + Bull/Bear 多空对抗辩论 + 风控总监","breakthrough":"把显式的多空对抗辩论（Devil\u0027s Advocate）与 Point-in-Time 数据日志嵌入交付前筛查。","quant_metrics":"入选 AAAI 相关研讨会；开源模拟框架。","breakpoint":"仅限回测与模拟盘，受限于延迟与 Token 成本，不可直接当实盘。","node_reasons":{"n3":"在 LangGraph 中显式拆出基本面、宏观、情绪、技术研究员及风控经理的角色分工规则。","n9":"核心亮点：在交付决策前强制设置 Bull vs. Bear 多空对抗辩论 Agent 与 Point-in-Time 决策日志。"},"notable_points":"① 开源模拟框架不可直接当实盘，但其“交稿前强制跑一轮空头反证辩论”的设计，与香港 SFC GenA.I. Sandbox++ 主推的“AI vs. AI”治理范式高度契合，最适合直接抄进你架构图的⑨环节。","sources":"arXiv \u0026 GitHub (TauricResearch/TradingAgents)","year":"2025–2026"},{"id":"finrobot","name":"FinRobot / FinGPT (AI4Finance)","track":"t8_ainative","path":"os","transparency":"A","evidence":"L3","aum":"开源学术蓝图","nodes":["n4","n8"],"summary":"提出经典工程铁律“数值归代码、叙事归大模型”——DCF/LBO/WACC 全交 Python 算子","breakthrough":"兼容 AutoGen / PydanticAI / DeepSeek，严格分离确定性财务计算与 LLM 叙事推理。","quant_metrics":"AI4Finance 开源生态代表框架。","breakpoint":"教学与研究脚手架，缺机构数据授权与合规审计。","node_reasons":{"n4":"【④ Skill · 可复用方法】兼容 AutoGen / PydanticAI / DeepSeek，严格分离确定性财务计算与 LLM 叙事推理。","n8":"【⑧ 工具与检查循环】兼容 AutoGen / PydanticAI / DeepSeek，严格分离确定性财务计算与 LLM 叙事推理。"},"notable_points":"透明度为 A 类（L3）；量化/规模现状：AI4Finance 开源生态代表框架。；核心边界：教学与研究脚手架，缺机构数据授权与合规审计。","sources":"GitHub (AI4Finance-Foundation/FinRobot)","year":"2024–2026"},{"id":"openbb","name":"OpenBB (ODP + Agent Rita)","track":"t8_ainative","path":"os","transparency":"A","evidence":"L2","aum":"开源底座 + 商业 Workspace","nodes":["n2","n8","n9"],"summary":"机构级开源数据路由平台（/agents.json + MCP）+ MIT 开源私有部署 Agent Rita","breakthrough":"“一次连接、多端消费”，允许中小精品基金零供应商锁定地在本地私有云挂载任意自研 Agent。","quant_metrics":"MIT 开源 Agent Rita；2026 推面向精品基金的 Workspace Lite。","breakpoint":"仅提供数据路由与工作台，不提供开箱即用 Alpha 策略。","node_reasons":{"n2":"开源数据路由平台（ODP），支持零供应商锁定地在基金本地或私有云部署。","n8":"通过轻量 HTTP（/agents.json）与 MCP 无缝挂载任意自研 Agent，执行 SQL/Python 操作看板。","n9":"推出 MIT 开源、模型无关的 Agent Rita，自动生成带溯源引文的投研报告。"},"notable_points":"① 2026 年推出面向中小精品基金的 Workspace Lite，与 Bireme Capital / Multiplier 共同加速了中小买方的“右半边工程民主化”。","sources":"OpenBB 官网 \u0026 GitHub","year":"2025–2026"},{"id":"virattt","name":"AI-Hedge-Fund (virattt)","track":"t8_ainative","path":"os","transparency":"A","evidence":"L3","aum":"GitHub 现象级教学项目","nodes":["n3","n9"],"summary":"LangGraph 编排 18 位传奇投资人 Persona 多 Agent 辩论（作者严明禁止用于实盘）","breakthrough":"直观演示多角色投研辩论与 CLI/Web UI 编排，数万 Star。","quant_metrics":"纯教学与历史模拟演示。","breakpoint":"存在严重前视偏差与同质化推理，严禁实盘交易。","node_reasons":{"n3":"【③ AGENTS.md · 工作规则】直观演示多角色投研辩论与 CLI/Web UI 编排，数万 Star。","n9":"【⑨ 交付研究结果与证据 + 自主筛查】直观演示多角色投研辩论与 CLI/Web UI 编排，数万 Star。"},"notable_points":"透明度为 A 类（L3）；量化/规模现状：纯教学与历史模拟演示。；核心边界：存在严重前视偏差与同质化推理，严禁实盘交易。","sources":"GitHub (virattt/ai-hedge-fund)","year":"2025–2026"}];
+const NODE_META = {"n1":{"title":"① 目标与边界","desc":"定义任务目标、风险上限，以及最关键的分水岭：是否允许 Agent 直连实盘下单或自主调仓。"},"n2":{"title":"② Harness · 运行框架","desc":"组织上下文、最小权限控制、容器沙盒、个体审计链与停止条件（如高盛回收非工程端 Claude Code、Cubist Prompt 遥测审计）。"},"n3":{"title":"③ AGENTS.md · 工作规则","desc":"全局规则、项目规则与多角色分工约束（左半边：投资人沉淀研究方法）。"},"n4":{"title":"④ Skill · 可复用方法","desc":"将高频投研、回测、建模或专有子 Agent 封装为可复用脚本、模板与注册插件（如 BlackRock Plugin Registry、Man AlphaGPT、Jane Street SKILL.md）。"},"n5":{"title":"⑤ 投研知识与资料","desc":"研究框架、语义层（Semantic Layer）、Pod 隔离库与获准原始资料（Franklin Templeton 实证无语义层直连数据库必败）。"},"n6":{"title":"⑥ 大模型（大脑）","desc":"可切换兼容模型。2026 买方共识是多模型路由（长推理 / 多模态高吞吐 / 代码专精），避免单供应商锁定。"},"n7":{"title":"⑦ 后训练调优 / 专有模型","desc":"通过 OPD 微调、严格时点预训练（AQR PiTLMs）、统计校准（Bridgewater Platt Scaling）或专有 ML 消除 LLM 偏差与前视泄露。"},"n8":{"title":"⑧ 工具与检查循环","desc":"通过 MCP 协议与安全接口调用内部数仓、文件与确定性代码执行，核心铁律是“数值归代码、叙事归大模型”。"},"n9":{"title":"⑨ 交付研究结果与证据 + 自主筛查","desc":"逐句/单元格溯源、多空对抗辩论、24h 自动风险扫雷及香港 SFC 鼓励的“AI vs. AI”动态质检。"},"n10":{"title":"⑩ 研究员复核与闭环回写","desc":"长期复利飞轮：Balyasny 数千历史任务 Eval、Bridgewater PAT Teach 记忆回写、BlackRock EDD 每日 CI/CD、CPPIB 投委会评估、Poesis 人工签字门禁与 Man Group 反认知投降。"}};
+const TRACK_NAMES = {"t1_longonly":"1. Long-Only / 主权基金 / 养老金","t2_multistrat":"2. 多策略对冲基金 (Pod Shops)","t3_equity":"3. 主观股票多空与精品基本面","t4_macro":"4. 全球宏观与固收外汇","t5_commodities":"5. 商品、能源交易与 CTA","t6_quant":"6. 纯量化与基本面量化","t7_credit":"7. 二级信用债 / 困境债 / 事件驱动","t8_ainative":"8. 原生 AI 新基金 / Harness / 开源"};
+const PATH_NAMES = {"p1":"路径一：大机构自上而下","p2":"路径二：原生纯 Agent 新基金","p25":"路径 2.5：精品基金与商品化 Harness","os":"开源 / 学术参考蓝图"};
+
+let fPath = "all";
+let fTrans = "ALL";
+let searchQuery = "";
+let selectedCaseId = null;
+let selectedNodeId = null;
+const collapsedTracks = new Set();
+
+function matchesFilters(r) {
+  if (fPath !== "all" && r.path !== fPath) return false;
+  if (fTrans === "A" && r.transparency !== "A") return false;
+  if (fTrans === "AB" && r.transparency === "C") return false;
+  if (searchQuery) {
+    const q = searchQuery.toLowerCase();
+    const hay = (r.name + " " + r.summary + " " + TRACK_NAMES[r.track]).toLowerCase();
+    if (!hay.includes(q)) return false;
+  }
+  return true;
+}
+
+function renderLeftPanel() {
+  const filtered = RECORDS.filter(matchesFilters);
+  document.getElementById("left-count").textContent = `${filtered.length} / ${RECORDS.length} 家`;
+  const container = document.getElementById("org-scroll");
+  container.innerHTML = "";
+
+  Object.keys(TRACK_NAMES).forEach(tk => {
+    const items = filtered.filter(r => r.track === tk);
+    if (!items.length) return;
+    const grp = document.createElement("div");
+    grp.className = "cat-group" + (collapsedTracks.has(tk) ? " collapsed" : "");
+
+    const hdr = document.createElement("div");
+    hdr.className = "cat-header";
+    hdr.innerHTML = `<span>${TRACK_NAMES[tk]}</span><span>${items.length} ${collapsedTracks.has(tk) ? "▸" : "▾"}</span>`;
+    hdr.onclick = () => {
+      if (collapsedTracks.has(tk)) collapsedTracks.delete(tk);
+      else collapsedTracks.add(tk);
+      renderLeftPanel();
+    };
+    grp.appendChild(hdr);
+
+    const list = document.createElement("div");
+    list.className = "cat-list";
+    items.forEach(r => {
+      const row = document.createElement("div");
+      row.className = "org-item" + (selectedCaseId === r.id ? " selected" : "");
+      row.innerHTML = `<span class="org-name" title="${r.name}">${r.name}</span><span class="mini-tag t${r.transparency}">${r.transparency}</span>`;
+      row.onclick = () => selectCase(r.id);
+      list.appendChild(row);
+    });
+    grp.appendChild(list);
+    container.appendChild(grp);
+  });
+}
+
+function renderCenterDiagram() {
+  // Center diagram shows A-class by default (plus selected case even if B/C, or AB if user picks AB)
+  const mapBase = RECORDS.filter(r => {
+    if (fPath !== "all" && r.path !== fPath && r.id !== selectedCaseId) return false;
+    if (r.id === selectedCaseId) return true;
+    if (fTrans === "AB") return r.transparency !== "C";
+    return r.transparency === "A";
+  });
+
+  const activeRec = selectedCaseId ? RECORDS.find(x => x.id === selectedCaseId) : null;
+  document.getElementById("clear-btn").classList.toggle("show", !!selectedCaseId || !!selectedNodeId);
+
+  Object.keys(NODE_META).forEach(nid => {
+    const box = document.getElementById("chips-" + nid);
+    const cnt = document.getElementById("cnt-" + nid);
+    const nodeEl = document.querySelector(`[data-node="${nid}"]`);
+    const hit = mapBase.filter(r => r.nodes.includes(nid));
+    cnt.textContent = hit.length;
+    box.innerHTML = "";
+
+    // Node highlight / dim logic
+    nodeEl.classList.remove("hit", "dim-node");
+    if (activeRec) {
+      if (activeRec.nodes.includes(nid)) nodeEl.classList.add("hit");
+      else nodeEl.classList.add("dim-node");
+    } else if (selectedNodeId === nid) {
+      nodeEl.classList.add("hit");
+    }
+
+    hit.forEach(r => {
+      const chip = document.createElement("span");
+      let cls = `chip ${r.path}`;
+      if (selectedCaseId) {
+        cls += (r.id === selectedCaseId) ? " focused" : " ghost";
+      }
+      chip.className = cls;
+      chip.textContent = r.name.replace(/\s*\(.*?\)/g, "");
+      chip.title = `${r.name} (${r.transparency}类 · ${r.evidence})`;
+      chip.onclick = (e) => {
+        e.stopPropagation();
+        selectCase(r.id);
+      };
+      box.appendChild(chip);
+    });
+  });
+}
+
+function renderRightPanel() {
+  const panel = document.getElementById("right-panel");
+
+  if (selectedCaseId) {
+    const r = RECORDS.find(x => x.id === selectedCaseId);
+    if (!r) return;
+
+    const cleanReason = (txt) => (txt || "").replace(/^【[^】]+】\s*/, "").trim();
+
+    // Smart deduplication: merge nodes that share identical reason text
+    const grouped = [];
+    r.nodes.forEach(nid => {
+      const raw = (r.node_reasons && r.node_reasons[nid]) ? r.node_reasons[nid] : r.breakthrough;
+      const text = cleanReason(raw);
+      const existing = grouped.find(g => g.text === text);
+      if (existing) existing.nids.push(nid);
+      else grouped.push({ nids: [nid], text });
+    });
+
+    const perNodeHtml = grouped.length
+      ? grouped.map(g => `
+          <div class="reason-card">
+            <div class="rc-head">${g.nids.map(nid => `<span class="rc-pill">${NODE_META[nid].title}</span>`).join("")}</div>
+            <div>${g.text}</div>
+          </div>
+        `).join("")
+      : `<div style="font-size:12.5px;color:var(--muted);padding:4px 0;">暂无公开内部 Agent 架构披露，因此中间 10 个节点未打标。</div>`;
+
+    const verdictLabel = r.transparency === "A"
+      ? "A类硬干货 · 值得参考拆解"
+      : (r.transparency === "B" ? "B类公开方向 · 核心细节有限" : "C类黑箱 · 未公开内部做法");
+    const tldrCls = r.transparency === "A" ? "" : (r.transparency === "B" ? "warm" : "muted");
+    const tldrText = cleanReason(r.summary || r.breakthrough || "暂无公开内部 Agent 架构细节。");
+
+    const qm = (r.quant_metrics || "").trim();
+    const isNoQuant = !qm || /无公开|未公开|暂无公开|无具体/.test(qm);
+    const metricHtml = `
+      <div class="metric-box ${isNoQuant ? "empty" : ""}">
+        <strong>${isNoQuant ? "量化数据现状" : "★ 最硬事实 / 量化指标"}</strong>
+        <div>${qm || "暂无公开量化指标。"}</div>
+      </div>
+    `;
+
+    // Skip notable_points if it's purely a template repetition of transparency/metrics/breakpoint
+    const np = (r.notable_points || "").trim();
+    const isRedundantNotable = !np || /^透明度为\s*[ABC]\s*类/.test(np);
+    const notableHtml = isRedundantNotable ? "" : `
+      <div class="sec">
+        <div class="sec-title">延伸看点</div>
+        <div class="notable-box">${np}</div>
+      </div>
+    `;
+
+    panel.innerHTML = `
+      <h2>${r.name}</h2>
+      <div>
+        <span class="badge ${r.path}">${PATH_NAMES[r.path]}</span>
+        <span class="badge t${r.transparency}">${r.transparency}类</span>
+        <span class="badge ev">${r.evidence}</span>
+      </div>
+      <div style="font-size:11.5px;color:var(--muted);margin-top:2px;">${TRACK_NAMES[r.track]} ｜ ${r.aum}</div>
+
+      <div class="tldr-box ${tldrCls}">
+        <div class="tldr-tag">一句话定性 · ${verdictLabel}</div>
+        <div>${tldrText}</div>
+      </div>
+
+      ${metricHtml}
+
+      <div class="sec">
+        <div class="sec-title">命中架构节点与具体做法${grouped.length < r.nodes.length ? "（已自动合并重复项）" : ""}</div>
+        ${perNodeHtml}
+      </div>
+
+      <div class="sec">
+        <div class="sec-title">⚠️ 边界 / 局限 / 风险</div>
+        <div class="risk-box">${r.breakpoint}</div>
+      </div>
+
+      ${notableHtml}
+
+      <div class="src-foot"><strong>📎 信源：</strong>${r.sources}（${r.year}）</div>
+    `;
+    return;
+  }
+
+  if (selectedNodeId) {
+    const m = NODE_META[selectedNodeId];
+    const hit = RECORDS.filter(r => r.nodes.includes(selectedNodeId) && (fPath === "all" || r.path === fPath));
+    const listHtml = hit.map(r => `
+      <div class="node-hit-item" onclick="selectCase('${r.id}')">
+        <div style="font-weight:700;font-size:12.5px;color:var(--ink);">
+          ${r.name} <span class="badge t${r.transparency}" style="margin:0 0 0 4px;">${r.transparency}类</span>
+        </div>
+        <div style="font-size:11.5px;color:var(--muted);margin-top:2px;">
+          ${(r.node_reasons && r.node_reasons[selectedNodeId]) ? r.node_reasons[selectedNodeId] : r.summary}
+        </div>
+      </div>
+    `).join("");
+    panel.innerHTML = `
+      <h2>${m.title}</h2>
+      <p style="font-size:12.5px;color:var(--muted);margin:4px 0 0;">${m.desc}</p>
+      <div class="sec">
+        <div class="sec-title">命中该节点的机构（共 ${hit.length} 家，点击聚焦）</div>
+        ${listHtml}
+      </div>
+    `;
+    return;
+  }
+
+  // Default overview
+  panel.innerHTML = `
+    <h2>使用说明与全谱系速览</h2>
+    <p style="font-size:12.5px;color:var(--muted);margin-top:4px;">
+      1. <strong>左栏</strong>按 8 大买方赛道列出全部 <strong>${RECORDS.length} 家</strong>机构（含 A/B/C 透明度标记）；<br/>
+      2. <strong>点任意机构</strong>，中间架构图中其他机构颜色自动隐去，只高亮该机构命中的节点；<br/>
+      3. <strong>本栏</strong>自动按节点逐条拆解“为什么进这里”，并在底部列出架构之外大家最关心的看点。
+    </p>
+    <div class="sec">
+      <div class="sec-title">最值得先点开看的 6 家代表机构</div>
+      <div class="node-hit-item" onclick="selectCase('citadel')"><strong>Citadel</strong> — 6–8 周论文复现压至 2–3 小时 + AI Vishing 钓鱼事件</div>
+      <div class="node-hit-item" onclick="selectCase('balyasny')"><strong>Balyasny (BAMAgent)</strong> — 97% 采用率、12-Agent 并购论文、12+ 维 Eval</div>
+      <div class="node-hit-item" onclick="selectCase('bridgewater')"><strong>Bridgewater (AIA Labs)</strong> — 唯一几乎打穿全 10 节点、PAT Teach 闭环 + $4.5B 实盘</div>
+      <div class="node-hit-item" onclick="selectCase('point72')"><strong>Point72 / Cubist</strong> — 2026.11 轰动全行业的 4,117 次 Claude Code 窃密诉讼</div>
+      <div class="node-hit-item" onclick="selectCase('nbim')"><strong>NBIM (挪威主权基金)</strong> — MCP 直连 Snowflake + 24h 全持仓 ESG 扫雷</div>
+      <div class="node-hit-item" onclick="selectCase('poesis')"><strong>Poesis vs Abundance</strong> — 原生纯 Agent 新基金在“下单权”上的剧烈分裂</div>
+    </div>
+  `;
+}
+
+function selectCase(cid) {
+  selectedCaseId = (selectedCaseId === cid) ? null : cid;
+  selectedNodeId = null;
+  renderAll();
+}
+
+function selectNode(nid) {
+  selectedCaseId = null;
+  selectedNodeId = (selectedNodeId === nid) ? null : nid;
+  renderAll();
+}
+
+function clearSelection() {
+  selectedCaseId = null;
+  selectedNodeId = null;
+  renderAll();
+}
+
+function renderAll() {
+  renderLeftPanel();
+  renderCenterDiagram();
+  renderRightPanel();
+}
+
+document.querySelectorAll("[data-node]").forEach(el => el.addEventListener("click", (e) => {
+  e.stopPropagation();
+  selectNode(el.getAttribute("data-node"));
+}));
+document.getElementById("canvas-area").addEventListener("click", () => {
+  if (selectedCaseId || selectedNodeId) clearSelection();
+});
+document.querySelectorAll("header .fbtn").forEach(b => b.addEventListener("click", () => {
+  document.querySelectorAll("header .fbtn").forEach(x => x.classList.remove("active"));
+  b.classList.add("active");
+  fPath = b.getAttribute("data-path");
+  renderAll();
+}));
+document.querySelectorAll(".ttab").forEach(b => b.addEventListener("click", () => {
+  document.querySelectorAll(".ttab").forEach(x => x.classList.remove("active"));
+  b.classList.add("active");
+  fTrans = b.getAttribute("data-trans");
+  renderAll();
+}));
+document.getElementById("search-input").addEventListener("input", (e) => {
+  searchQuery = e.target.value.trim();
+  renderLeftPanel();
+});
+
+renderAll();
+</script>
+</body>
+</html>
