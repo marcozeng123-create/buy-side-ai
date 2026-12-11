@@ -1,0 +1,655 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>二级市场全谱系买方 AI Agent 应用深度研究（8 大赛道 · 123 家机构）</title>
+<style>
+  :root {
+    --paper: #f8f5ed; --panel: #fffdf8; --tint: #f1ecdf;
+    --ink: #233e50; --orange: #a45531; --gold: #c69b55;
+    --line: #bfb7a5; --line-soft: #dcd5c6; --muted: #59656a;
+    --serif: "Source Han Serif SC","Noto Serif CJK SC","Songti SC","SimSun",serif;
+    --sans: "Microsoft YaHei","PingFang SC",sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family:var(--sans); background:var(--paper); color:var(--ink); line-height:1.62; }
+
+  .suite-nav {
+    display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px;
+    padding:10px 24px; background:#233e50; color:var(--paper); font-size:12.5px;
+  }
+  .suite-nav .brand { font-family:var(--serif); font-weight:700; letter-spacing:0.06em; }
+  .suite-nav .tabs { display:flex; flex-wrap:wrap; gap:6px; }
+  .suite-nav a {
+    color:#d8e1e7; text-decoration:none; padding:4px 11px; border-radius:3px;
+    border:1px solid rgba(248,245,237,.22); transition:all .15s; font-weight:500;
+  }
+  .suite-nav a:hover { background:rgba(248,245,237,.12); color:#fff; }
+  .suite-nav a.active { background:var(--paper); color:var(--ink); font-weight:700; border-color:var(--paper); }
+
+  .container { max-width:1360px; margin:0 auto; padding:24px 28px 48px; }
+  header { border-bottom:1px solid var(--line); padding-bottom:16px; margin-bottom:22px; }
+  .kicker { font-size:12px; color:var(--orange); letter-spacing:0.1em; font-weight:600; }
+  h1 { margin:4px 0 6px; font-size:30px; font-family:var(--serif); color:var(--ink); }
+  .lead { margin:0; font-size:14px; color:var(--muted); }
+
+  .kpi-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:14px; margin-bottom:22px; }
+  @media (max-width:800px) { .kpi-grid { grid-template-columns:repeat(2,1fr); } }
+  .kpi {
+    background:var(--panel); border:1px solid var(--line); border-top:3px solid var(--ink);
+    border-radius:3px; padding:14px 16px;
+  }
+  .kpi.accent { border-top-color:var(--orange); }
+  .kpi .num { font-family:var(--serif); font-size:30px; font-weight:700; color:var(--ink); line-height:1.15; }
+  .kpi .lbl { font-size:12px; color:var(--muted); margin-top:4px; }
+
+  .section {
+    background:var(--panel); border:1px solid var(--line); border-radius:4px;
+    padding:20px 24px; margin-bottom:20px;
+  }
+  .sec-head {
+    display:flex; flex-wrap:wrap; justify-content:space-between; align-items:baseline;
+    padding-bottom:10px; border-bottom:1px solid var(--line-soft); margin-bottom:16px;
+  }
+  .sec-head h2 { margin:0; font-family:var(--serif); font-size:21px; color:var(--ink); }
+  .sec-head span { font-size:12px; color:var(--orange); font-weight:600; }
+
+  .finding-grid { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+  @media (max-width:840px) { .finding-grid { grid-template-columns:1fr; } }
+  .finding {
+    background:var(--paper); border:1px solid var(--line-soft); border-left:3px solid var(--ink);
+    padding:14px 16px; border-radius:2px; font-size:13px;
+  }
+  .finding.warm { border-left-color:var(--orange); }
+  .finding h3 { margin:0 0 8px; font-family:var(--serif); font-size:15.5px; color:var(--ink); }
+  .one-line {
+    font-weight:700; color:var(--ink); background:var(--tint);
+    padding:7px 10px; border-radius:2px; margin:0 0 10px; font-size:13.5px; line-height:1.5;
+  }
+  .finding.warm .one-line { color:#7a3b1f; background:#f6ede7; }
+  .pt-list { margin:0; padding-left:17px; }
+  .pt-list li { margin-bottom:5px; line-height:1.6; }
+  .pt-list li:last-child { margin-bottom:0; }
+
+  /* Architecture Heatmap + Insights */
+  .arch-map-wrap {
+    background:var(--paper); border:1px solid var(--line-soft); border-radius:3px;
+    padding:14px 16px 10px; margin-bottom:16px;
+  }
+  .arch-legend {
+    display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center;
+    gap:10px; font-size:12px; color:var(--muted); margin-bottom:10px;
+    padding-bottom:8px; border-bottom:1px dashed var(--line-soft);
+  }
+  .arch-legend-items { display:flex; flex-wrap:wrap; gap:16px; }
+  .arch-svg { width:100%; height:auto; display:block; }
+  .arch-node { cursor:pointer; transition:opacity .15s ease; }
+  .arch-node:hover { opacity:.86; }
+  .arch-node.active .node-box { stroke-width:3px !important; filter:drop-shadow(0 0 4px rgba(164,85,49,.45)); }
+  .bp-panel {
+    background:#fcfaf5; border:1px solid var(--line); border-left:4px solid var(--orange);
+    border-radius:3px; padding:13px 16px; margin-bottom:16px; font-size:13px;
+  }
+  .bp-head {
+    display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px;
+    padding-bottom:8px; margin-bottom:9px; border-bottom:1px dashed var(--line-soft);
+  }
+  .bp-title { font-family:var(--serif); font-size:15.5px; font-weight:700; color:var(--ink); display:flex; align-items:center; gap:8px; }
+  .bp-badge {
+    font-family:var(--sans); font-size:11.5px; font-weight:700; padding:2px 8px; border-radius:2px;
+    background:var(--orange); color:var(--paper);
+  }
+  .bp-badge.cool { background:var(--ink); }
+  .bp-badge.mid { background:var(--gold); color:#fff; }
+  .bp-hint { font-size:11.5px; color:var(--orange); font-weight:600; }
+  .bp-grid { display:grid; grid-template-columns:1.5fr 0.9fr 1.1fr; gap:14px; }
+  @media (max-width:860px) { .bp-grid { grid-template-columns:1fr; gap:8px; } }
+  .bp-col strong { display:block; font-size:12px; color:var(--muted); margin-bottom:3px; }
+  .bp-col div { line-height:1.6; color:var(--text); }
+  .insight-row { display:grid; grid-template-columns:repeat(3,1fr); gap:14px; }
+  @media (max-width:920px) { .insight-row { grid-template-columns:1fr; } }
+  .insight-box {
+    background:var(--paper); border:1px solid var(--line-soft); border-left:3px solid var(--ink);
+    padding:12px 14px; border-radius:2px; font-size:13px;
+  }
+  .insight-box.warm { border-left-color:var(--orange); background:#fbf7f2; }
+  .insight-head { display:flex; align-items:baseline; gap:8px; margin-bottom:6px; }
+  .insight-num {
+    display:inline-block; min-width:22px; text-align:center; font-weight:700; font-size:12px;
+    background:var(--ink); color:var(--paper); padding:1px 6px; border-radius:2px; flex-shrink:0;
+  }
+  .insight-box.warm .insight-num { background:var(--orange); }
+  .insight-title { font-family:var(--serif); font-size:14.5px; font-weight:700; color:var(--ink); line-height:1.4; }
+  .insight-box.warm .insight-title { color:#7a3b1f; }
+  .insight-desc { color:var(--text); line-height:1.6; }
+  .sample-note { font-size:12px; color:var(--muted); margin-top:10px; line-height:1.5; }
+  .sw { display:inline-block; width:10px; height:10px; margin-right:5px; vertical-align:middle; border-radius:1px; }
+
+  /* Regulatory interactive tabs */
+  .reg-tabs { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:14px; }
+  .rbtn {
+    border:1px solid var(--line); background:var(--paper); color:var(--ink);
+    padding:6px 13px; border-radius:3px; font-size:12.5px; cursor:pointer; font-weight:600;
+  }
+  .rbtn:hover { background:var(--tint); }
+  .rbtn.active { background:var(--ink); color:var(--paper); border-color:var(--ink); }
+  .reg-pane { display:none; background:var(--paper); border:1px solid var(--line-soft); border-left:3px solid var(--orange); padding:15px 18px; font-size:13.5px; }
+  .reg-pane.active { display:block; }
+
+  .anti-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; }
+  @media (max-width:900px) { .anti-grid { grid-template-columns:1fr; } }
+  .anti-card {
+    background:linear-gradient(100deg,rgba(35,62,80,.04),rgba(35,62,80,.01));
+    border:1px solid var(--line-soft); border-top:2.5px solid var(--gold);
+    padding:13px 15px; border-radius:2px; font-size:12.5px;
+  }
+  .anti-card strong { display:block; font-family:var(--serif); font-size:14.5px; color:var(--ink); margin-bottom:5px; }
+  .cta-bar {
+    display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:12px;
+    padding:16px 20px; background:var(--tint); border:1px solid var(--line); border-left:4px solid var(--ink); border-radius:3px;
+  }
+  .cta-btn {
+    background:var(--ink); color:var(--paper); text-decoration:none; padding:8px 16px;
+    border-radius:3px; font-size:13px; font-weight:600;
+  }
+  .cta-btn:hover { background:#1b3140; }
+</style>
+</head>
+<body>
+
+<nav class="suite-nav">
+  <div class="brand">二级市场买方 AI Agent 研究套件 · 2026-12-11</div>
+  <div class="tabs">
+    <a href="./index.html">① 123家架构图交互总览</a>
+    <a href="./study.html" class="active">② 8大赛道全谱系深度研究</a>
+    <a href="./top10.html">③ 全球Top10标杆深拆</a>
+  </div>
+</nav>
+
+<div class="container">
+  <header>
+    <div class="kicker">2026 年底全球及中国二级市场全景核查 · 123 家机构与平台</div>
+    <h1>二级市场全谱系买方 AI Agent 应用深度研究</h1>
+    <p class="lead">覆盖 Long-Only/主权基金、多策略 Pod Shop、主观股票多空、全球宏观与固收、商品能源与 CTA、纯量化/基本面量化、信用债/事件驱动及原生 AI 新基金/Harness 八大赛道。</p>
+  </header>
+
+  <div class="kpi-grid">
+    <div class="kpi"><div class="num">123</div><div class="lbl">去重核查机构与平台总数（8 大赛道）</div></div>
+    <div class="kpi accent"><div class="num">49 家</div><div class="lbl">A 类高干货标杆（另有 B 类 49 ｜ C 类黑箱 25）</div></div>
+    <div class="kpi"><div class="num">49 条</div><div class="lbl">L1 一手生产实证（L2 = 52 ｜ L3 开源 = 22）</div></div>
+    <div class="kpi accent"><div class="num">11 / 16</div><div class="lbl">最稀缺护城河：③ 工作规则(11) &amp; ⑩ 闭环回写(16)</div></div>
+  </div>
+
+  <!-- Section 1: 4 Buy-Side Player Archetypes -->
+  <section class="section">
+    <div class="sec-head">
+      <h2>一、四类买方玩家各自在用 AI 做什么？</h2>
+      <span>按“核心目的 → 实际做法 → 边界”横排速览</span>
+    </div>
+    <div class="finding-grid">
+      <div class="finding">
+        <h3>1. Long-Only / 主权基金（NBIM、贝莱德、施罗德、易方达）</h3>
+        <div class="one-line">定位：全市场初筛与深度投研提效；反而最透明，给出全行业最硬的工程蓝图。</div>
+        <ul class="pt-list">
+          <li><strong>核心目的：</strong>覆盖股票太多、研究人力不够 → 用 AI 批量做财报拆解、ESG 分析与持仓监控。</li>
+          <li><strong>实际怎么干：</strong>长线持仓不怕短线泄密，大方公开真数据——通过 MCP 把内部数据库（如 Snowflake）接给 Agent，建全公司共享插件库（NBIM 50–60 团队共用、日均 10 亿 Token）。</li>
+          <li><strong>边界：</strong>0 家从头自训大模型（全用现成顶级模型），且 100% 锁死不允许 AI 自动下单。</li>
+        </ul>
+      </div>
+      <div class="finding warm">
+        <h3>2. 多策略对冲基金 / Pod Shops（Citadel、Point72、Balyasny、Millennium）</h3>
+        <div class="one-line">定位：公司中台统一搭底座，给每个团队配“超级研究＋编程助手”，但 2026 底因泄密急刹车。</div>
+        <ul class="pt-list">
+          <li><strong>核心目的：</strong>PM/研究员极贵、拼速度 → 把几周的论文复现、因子测试和压力测试压到几小时。</li>
+          <li><strong>实际怎么干：</strong>自建公司级多模型路由与隔离沙盒（如 Balyasny BAMAgent、Citadel AI 研究分身），中台管平台与工具，各 Pod 策略互相隔离。</li>
+          <li><strong>新边界：</strong>2026.11 爆出 Point72/Cubist 前员工用编程 Agent 跨 14 团队库“总结带走”模型的诉讼，高盛同步收回非工程岗位无限编码权限 → 进入 Prompt 级留痕审计时代。</li>
+        </ul>
+      </div>
+      <div class="finding warm">
+        <h3>3. 原生 AI 新基金（Abundance、Standard Signal、Poesis、Numerai）</h3>
+        <div class="one-line">定位：无历史包袱，天生按“Agent 干研究/执行、人当老板和风控官”设计，但内部已明显分化。</div>
+        <ul class="pt-list">
+          <li><strong>科技派：</strong>Abundance（$100M）、Standard Signal（YC S26）敢用自有/早期资金跑“Agent 研究 → 下单 → 复盘”无人在环全自动闭环。</li>
+          <li><strong>买方老兵派：</strong>Poesis、Glilot AI 用多 Agent 做深度研究与反方拷问，但为了拿机构 LP 资金，主动锁死“必须人类逐笔签字”。</li>
+          <li><strong>大浪淘沙：</strong>真正跑出规模的是少数（Numerai 破 9 亿美元逼近软关闭），靠“AI 概念”包装的明星 ETF（Qraft QRFT）已于 2026.07 清盘。</li>
+        </ul>
+      </div>
+      <div class="finding">
+        <h3>4. 其他买方（纯量化 / 宏观与商品 / 主观多空与信用债）</h3>
+        <div class="one-line">定位：按各自策略痛点精准切入——量化挖因子、宏观/商品接实时数据、主观基金买现成工具。</div>
+        <ul class="pt-list">
+          <li><strong>纯量化（Man Group、Bridgewater AIA Labs 等）：</strong>把 Agent 当“因子挖掘机＋代码加速器”，用 AlphaGPT / 专有模型批量生成、回测并自动淘汰策略。</li>
+          <li><strong>宏观与商品能源（桥水、Mercuria 等）：</strong>重点不是读财报，而是通过 MCP 接船运、卫星、库存与宏观实时数据（Vortexa/Kpler），做情景推演与供应链异动预警。</li>
+          <li><strong>主观多空与信用债（精品基本面基金）：</strong>不养庞大工程团队，直接用 Claude Code / Rogo / Hebbia / Daloopa 拆年报、扒债券契约条款、核对财报与访谈纪要。</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- Section 2: Agent Architecture Heatmap + Numbered Insights -->
+  <section class="section">
+    <div class="sec-head">
+      <h2>二、把 123 家买方放回 Agent 架构图：哪儿最拥挤，哪儿最稀缺？</h2>
+      <span>直接标在“大模型 · Harness”架构图上 ＋ 3 条核心 Insights</span>
+    </div>
+
+    <div class="arch-map-wrap">
+      <div class="arch-legend">
+        <div class="arch-legend-items">
+          <span><i class="sw" style="background:#233e50"></i>深蓝：高频已卷透标配（≥35家）</span>
+          <span><i class="sw" style="background:#c69b55"></i>暖金：中频布局（23–25家）</span>
+          <span><i class="sw" style="background:#a45531"></i>砖红：全行业最稀缺护城河（≤22家）</span>
+        </div>
+        <span>命中率 = 命中家数 ÷ 123 家买方</span>
+      </div>
+
+      <svg class="arch-svg" viewBox="0 0 1060 516" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Agent 架构图 123 家买方命中热力图">
+        <defs>
+          <marker id="arr-ink" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+            <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#233e50"/>
+          </marker>
+          <marker id="arr-org" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+            <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#a45531"/>
+          </marker>
+        </defs>
+
+        <!-- Side Role Headers -->
+        <text x="230" y="42" text-anchor="middle" font-size="14" font-weight="700" fill="#a45531">投资人沉淀研究方法</text>
+        <text x="838" y="42" text-anchor="middle" font-size="14" font-weight="700" fill="#a45531">工程与数据团队维护工具</text>
+
+        <!-- ① 目标与边界 (22家 · 18%, 砖红稀缺) -->
+        <g class="arch-node" data-node="n1">
+          <rect class="node-box" x="415" y="10" width="230" height="52" rx="3" fill="#faefe9" stroke="#a45531" stroke-width="1.6"/>
+          <text x="430" y="32" font-size="14" font-weight="700" fill="#233e50">① 目标与边界</text>
+          <text x="430" y="51" font-size="11.5" fill="#6d6456">任务目标与下单权限红线</text>
+          <rect x="546" y="18" width="90" height="22" rx="2" fill="#a45531"/>
+          <text x="591" y="33" text-anchor="middle" font-size="11.5" font-weight="700" fill="#f8f5ed">22家 · 18%</text>
+        </g>
+
+        <!-- Arrow ① -> 大模型 -->
+        <line x1="530" y1="62" x2="530" y2="173" stroke="#233e50" stroke-width="1.5" marker-end="url(#arr-ink)"/>
+
+        <!-- ② Harness · 运行框架 Outer Box (45家 · 37%, 深蓝高频) -->
+        <g class="arch-node" data-node="n2">
+          <rect class="node-box" x="82" y="80" width="896" height="254" rx="4" fill="#fcfaf5" stroke="#233e50" stroke-width="1.6"/>
+          <text x="102" y="106" font-size="15" font-weight="700" fill="#233e50">② Harness · 运行框架</text>
+          <rect x="266" y="89" width="90" height="22" rx="2" fill="#233e50"/>
+          <text x="311" y="104" text-anchor="middle" font-size="11.5" font-weight="700" fill="#f8f5ed">45家 · 37%</text>
+          <text x="958" y="104" text-anchor="end" font-size="12" fill="#6d6456">组织上下文 · 管理权限与停止条件</text>
+        </g>
+
+        <!-- Left Column: ③ AGENTS.md (11家 · 9%, 砖红最稀缺) -->
+        <g class="arch-node active" data-node="n3">
+          <rect class="node-box" x="102" y="122" width="262" height="58" rx="3" fill="#faefe9" stroke="#a45531" stroke-width="2"/>
+          <text x="114" y="144" font-size="12.5" font-weight="700" fill="#7a3b1f">③ AGENTS.md · 工作规则</text>
+          <text x="114" y="166" font-size="11.5" fill="#6d6456">全局规则与项目规则（最稀缺）</text>
+          <rect x="278" y="129" width="78" height="22" rx="2" fill="#a45531"/>
+          <text x="317" y="144" text-anchor="middle" font-size="11.5" font-weight="700" fill="#f8f5ed">11家 · 9%</text>
+        </g>
+
+        <!-- Left Column: ④ Skill (25家 · 20%, 暖金中频) -->
+        <g class="arch-node" data-node="n4">
+          <rect class="node-box" x="102" y="192" width="262" height="58" rx="3" fill="#f8f3e6" stroke="#c69b55" stroke-width="1.6"/>
+          <text x="114" y="214" font-size="13.5" font-weight="700" fill="#233e50">④ Skill · 可复用方法</text>
+          <text x="114" y="236" font-size="11.5" fill="#6d6456">SKILL.md、脚本与模板</text>
+          <rect x="268" y="199" width="88" height="22" rx="2" fill="#c69b55"/>
+          <text x="312" y="214" text-anchor="middle" font-size="11.5" font-weight="700" fill="#ffffff">25家 · 20%</text>
+        </g>
+
+        <!-- Left Column: ⑤ 投研知识与资料 (60家 · 49%, 深蓝高频) -->
+        <g class="arch-node" data-node="n5">
+          <rect class="node-box" x="102" y="262" width="262" height="58" rx="3" fill="#eaf0f4" stroke="#233e50" stroke-width="1.8"/>
+          <text x="114" y="284" font-size="13.5" font-weight="700" fill="#233e50">⑤ 投研知识与资料</text>
+          <text x="114" y="306" font-size="11.5" fill="#526270">研究框架与获准读取的原始资料</text>
+          <rect x="268" y="269" width="88" height="22" rx="2" fill="#233e50"/>
+          <text x="312" y="284" text-anchor="middle" font-size="11.5" font-weight="700" fill="#f8f5ed">60家 · 49%</text>
+        </g>
+
+        <!-- Curved Arrows from ③ ④ ⑤ -> ⑥ 大模型 -->
+        <path d="M 364 151 Q 395 155 422 192" fill="none" stroke="#233e50" stroke-width="1.4" marker-end="url(#arr-ink)"/>
+        <line x1="364" y1="221" x2="421" y2="216" stroke="#233e50" stroke-width="1.4" marker-end="url(#arr-ink)"/>
+        <path d="M 364 291 Q 395 282 422 238" fill="none" stroke="#233e50" stroke-width="1.4" marker-end="url(#arr-ink)"/>
+
+        <!-- ⑦ 后训练调优 (19家 · 15%, 砖红稀缺) -->
+        <path d="M 552 175 L 552 142 L 580 142" fill="none" stroke="#a45531" stroke-width="1.4" stroke-dasharray="4 3" marker-end="url(#arr-org)"/>
+        <g class="arch-node" data-node="n7">
+          <rect class="node-box" x="584" y="122" width="218" height="38" rx="3" fill="#faefe9" stroke="#a45531" stroke-width="1.4" stroke-dasharray="4 2"/>
+          <text x="595" y="145" font-size="12.5" font-weight="700" fill="#7a3b1f">⑦ 后训练调优</text>
+          <rect x="705" y="130" width="88" height="22" rx="2" fill="#a45531"/>
+          <text x="749" y="145" text-anchor="middle" font-size="11.5" font-weight="700" fill="#f8f5ed">19家 · 15%</text>
+        </g>
+
+        <!-- ⑥ 大模型（大脑） (23家 · 19%, 暖金中频) -->
+        <g class="arch-node" data-node="n6">
+          <rect class="node-box" x="425" y="176" width="210" height="78" rx="4" fill="#233e50" stroke="#233e50" stroke-width="1.5"/>
+          <text x="530" y="202" text-anchor="middle" font-size="15.5" font-weight="700" fill="#f8f5ed">⑥ 大模型（大脑）</text>
+          <text x="530" y="221" text-anchor="middle" font-size="11.5" fill="#d5dce2">可切换兼容模型 · 多模型路由</text>
+          <rect x="485" y="229" width="90" height="20" rx="2" fill="#c69b55"/>
+          <text x="530" y="243" text-anchor="middle" font-size="11.5" font-weight="700" fill="#ffffff">23家 · 19%</text>
+        </g>
+
+        <!-- Call Arrow ⑥ -> ⑧ -->
+        <line x1="635" y1="208" x2="720" y2="208" stroke="#233e50" stroke-width="1.6" marker-end="url(#arr-ink)"/>
+        <text x="678" y="201" text-anchor="middle" font-size="11.5" font-weight="700" fill="#233e50">调用</text>
+        <text x="678" y="224" text-anchor="middle" font-size="11" fill="#6d6456">可通过 MCP 接入</text>
+
+        <!-- ⑧ 工具与检查循环 (78家 · 63%, 深蓝最拥挤) -->
+        <g class="arch-node" data-node="n8">
+          <rect class="node-box" x="724" y="170" width="234" height="86" rx="3" fill="#e4edf3" stroke="#233e50" stroke-width="2.2"/>
+          <text x="738" y="195" font-size="15" font-weight="700" fill="#233e50">⑧ 工具</text>
+          <text x="738" y="216" font-size="11.5" fill="#4f606e">检索、文件与代码执行</text>
+          <text x="738" y="236" font-size="11" font-weight="700" fill="#233e50">全行业最拥挤（超 6 成命中）</text>
+          <rect x="858" y="178" width="90" height="24" rx="2" fill="#233e50"/>
+          <text x="903" y="194" text-anchor="middle" font-size="12" font-weight="700" fill="#f8f5ed">78家 · 63%</text>
+        </g>
+
+        <!-- Result Return Loop ⑧ -> ⑥ -->
+        <path d="M 841 256 L 841 296 L 568 296 L 568 258" fill="none" stroke="#233e50" stroke-width="1.5" marker-end="url(#arr-ink)"/>
+        <text x="705" y="290" text-anchor="middle" font-size="11.5" fill="#233e50">结果返回模型检查</text>
+
+        <!-- Arrow ⑥ -> ⑨ 交付研究结果 -->
+        <line x1="530" y1="254" x2="530" y2="354" stroke="#233e50" stroke-width="1.6" marker-end="url(#arr-ink)"/>
+        <text x="518" y="346" text-anchor="end" font-size="11.5" fill="#6d6456">目标达成</text>
+
+        <!-- ⑨ 交付研究结果与证据 (39家 · 32%, 深蓝高频) -->
+        <g class="arch-node" data-node="n9">
+          <rect class="node-box" x="348" y="357" width="364" height="56" rx="3" fill="#eaf0f4" stroke="#233e50" stroke-width="1.6"/>
+          <text x="364" y="380" font-size="14" font-weight="700" fill="#233e50">⑨ 交付研究结果与证据</text>
+          <text x="364" y="401" font-size="11.5" fill="#526270">溯源引用 ＋ Agent 先进行一轮自主筛查</text>
+          <rect x="612" y="366" width="88" height="22" rx="2" fill="#233e50"/>
+          <text x="656" y="381" text-anchor="middle" font-size="11.5" font-weight="700" fill="#f8f5ed">39家 · 32%</text>
+        </g>
+
+        <!-- Arrow ⑨ -> ⑩ -->
+        <line x1="530" y1="413" x2="530" y2="436" stroke="#a45531" stroke-width="1.6" marker-end="url(#arr-org)"/>
+
+        <!-- ⑩ 研究员复核与纠错 (16家 · 13%, 砖红稀缺) -->
+        <g class="arch-node" data-node="n10">
+          <rect class="node-box" x="308" y="439" width="444" height="62" rx="3" fill="#faefe9" stroke="#a45531" stroke-width="2"/>
+          <text x="324" y="463" font-size="14.5" font-weight="700" fill="#7a3b1f">⑩ 研究员复核与纠错（闭环回写）</text>
+          <text x="324" y="485" font-size="11.5" fill="#6d6456">用历史任务重测（Eval），再更新左边规则、方法或右边工具</text>
+          <rect x="652" y="448" width="88" height="24" rx="2" fill="#a45531"/>
+          <text x="696" y="464" text-anchor="middle" font-size="12" font-weight="700" fill="#f8f5ed">16家 · 13%</text>
+        </g>
+
+        <!-- Left Feedback Return Lines: ⑩ -> ③ ④ ⑤ -->
+        <path d="M 308 470 L 42 470 L 42 151 L 98 151" fill="none" stroke="#a45531" stroke-width="1.6" marker-end="url(#arr-org)"/>
+        <line x1="42" y1="221" x2="98" y2="221" stroke="#a45531" stroke-width="1.6" marker-end="url(#arr-org)"/>
+        <line x1="42" y1="291" x2="98" y2="291" stroke="#a45531" stroke-width="1.6" marker-end="url(#arr-org)"/>
+
+        <!-- Right Feedback Return Line: ⑩ -> ⑧ -->
+        <path d="M 752 470 L 1018 470 L 1018 213 L 962 213" fill="none" stroke="#a45531" stroke-width="1.6" marker-end="url(#arr-org)"/>
+      </svg>
+    </div>
+
+    <!-- Interactive Best Practice Strip -->
+    <div class="bp-panel" id="bp-panel">
+      <div class="bp-head">
+        <div class="bp-title">
+          <span id="bp-name">③ AGENTS.md · 工作规则</span>
+          <span class="bp-badge" id="bp-badge">11家 · 9%（最稀缺）</span>
+        </div>
+        <div class="bp-hint">👆 点击上方架构图任意模块，查看顶级买方在这里的 Best Practice</div>
+      </div>
+      <div class="bp-grid">
+        <div class="bp-col">
+          <strong>顶级买方具体用了什么（Best Practice）</strong>
+          <div id="bp-practice">把投研流程写成显式规则文档——强制反向挑刺（Red-Teaming）、每个数字必须挂原文出处、禁止编造未核实订单/收入、研究结论与交易建议分层。</div>
+        </div>
+        <div class="bp-col">
+          <strong>代表机构</strong>
+          <div id="bp-firms">Poesis（AI Clarity）、Bireme Capital、NBIM、Man Group</div>
+        </div>
+        <div class="bp-col">
+          <strong>一句话落地建议</strong>
+          <div id="bp-tip">成本最低、壁垒最高的杠杆——先用 1 页 AGENTS.md 把你们团队最核心的 5 条投研纪律写死。</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="insight-row">
+      <div class="insight-box">
+        <div class="insight-head">
+          <span class="insight-num">01</span>
+          <span class="insight-title">右边和底层已卷成深蓝标配，直接买现成的</span>
+        </div>
+        <div class="insight-desc"><strong>⑧ 工具（78家 · 63%）</strong>、<strong>⑤ 资料（60家 · 49%）</strong>、<strong>② Harness（45家 · 37%）</strong>命中率最高。接 MCP、连数据库、搭沙盒已经商品化，花大钱自己重造轮子拉不开差距。</div>
+      </div>
+      <div class="insight-box warm">
+        <div class="insight-head">
+          <span class="insight-num">02</span>
+          <span class="insight-title">左上角和最底部一片砖红，才是真正的护城河</span>
+        </div>
+        <div class="insight-desc">近 90% 的机构还停留在“给员工装个 AI 工具”；真正把投研方法写成 <strong>③ 工作规则（11家 · 9%）</strong>、并让 <strong>⑩ 研究员复核纠错回写进化（16家 · 13%）</strong> 的寥寥无几。</div>
+      </div>
+      <div class="insight-box">
+        <div class="insight-head">
+          <span class="insight-num">03</span>
+          <span class="insight-title">中间“换大模型 / 微调”不是胜负手</span>
+        </div>
+        <div class="insight-desc"><strong>⑥ 大模型（23家 · 19%）</strong>、<strong>⑦ 后训练（19家 · 15%）</strong> 占比并不高，顶流长线公募更是一律不自训基座模型。决定产出质量的，是左边规则清不清楚、底部纠错闭环跑没跑起来。</div>
+      </div>
+    </div>
+    <div class="sample-note">样本覆盖：123 家二级买方，横跨 8 大赛道（Long-Only/主权 23、多策略 11、主观多空 13、宏观 12、商品/CTA 15、量化 13、信用债 11、原生 AI/平台 25）。点击顶部“① 123家架构图交互总览”可逐家查看具体机构明细。</div>
+  </section>
+
+  <!-- Section 3: Global Regulatory Iron Cage -->
+  <section class="section">
+    <div class="sec-head">
+      <h2>三、全球买方 AI Agent 四维监管铁笼</h2>
+      <span>点击切换司法辖区</span>
+    </div>
+    <div class="reg-tabs">
+      <button class="rbtn active" data-reg="sec">美国 SEC（AI Washing &amp; Rule 204-2）</button>
+      <button class="rbtn" data-reg="hk">香港 SFC &amp; HKMA（Sandbox++ AI vs AI）</button>
+      <button class="rbtn" data-reg="uk">英国 FCA（SM&amp;CR 实名高管问责）</button>
+      <button class="rbtn" data-reg="eu_sg">欧盟 EU AI Act &amp; 新加坡 MAS</button>
+    </div>
+    <div class="reg-pane active" id="reg-sec">
+      <div class="one-line">核心红线：严打“吹牛式 AI 包装”（AI Washing），且强制留存 5 年全部 AI 对话与测试底稿。</div>
+      <ul class="pt-list">
+        <li><strong>连续重罚：</strong>2024–2025 接连处罚 Delphia、Global Predictions、Rimar Capital 与 Presto Automation，宣传夸大 AI 能力直接按证券欺诈定罪。</li>
+        <li><strong>执法逻辑：</strong>2025.06 撤回单独的 PDA 拟议规则，回归现行反欺诈与信义义务重锤执法。</li>
+        <li><strong>留痕死线：</strong>Rule 204-2 强制保存 5 年 AI 研发、测试、Prompt 与输出审计底稿，随时备查。</li>
+      </ul>
+    </div>
+    <div class="reg-pane" id="reg-hk">
+      <div class="one-line">核心红线：投研与投资建议属高风险场景，持牌高管（MIC）兜底，推广“用 AI 盯防 AI”。</div>
+      <ul class="pt-list">
+        <li><strong>责任不能外包：</strong>SFC 24EC55 通函明确“外包外部模型 ≠ 外包监管责任”，核心职能主管（MIC）直接担责。</li>
+        <li><strong>AI vs. AI 治理：</strong>2026 年四大监管联手推出 GenA.I. Sandbox++（首批 36 个 Agent 用例），主推用独立审计模型动态监控并拦截主 Agent。</li>
+        <li><strong>安全升级：</strong>2026.06 专门发布 AI 网络安全通函，强化零日漏洞与深度伪造防御。</li>
+      </ul>
+    </div>
+    <div class="reg-pane" id="reg-uk">
+      <div class="one-line">核心红线：不单立 AI 法典，直接用“高管实名问责制（SM&amp;CR）”锁死风险边界。</div>
+      <ul class="pt-list">
+        <li><strong>高管实名背书：</strong>FCA 将 Agent 直接纳入 Consumer Duty 与 SM&amp;CR，出了问题追责到具体实名高管。</li>
+        <li><strong>防边界漂移：</strong>重点警告自主 Agent 容易越权触发监管边界漂移（Perimeter Risk）。</li>
+        <li><strong>必设刹车键：</strong>要求任何不可逆的市场/交易动作前，必须保留人类否决与一键暂停开关。</li>
+      </ul>
+    </div>
+    <div class="reg-pane" id="reg-eu_sg">
+      <div class="one-line">核心红线：严禁甩锅给第三方供应商，新加坡已划定 2027/2028 两道明确合规死线。</div>
+      <ul class="pt-list">
+        <li><strong>欧盟双法叠加：</strong>EU AI Act（2025–2026 分阶段落地）叠加 DORA，要求算法交易与组合构建具备完备文档、鲁棒性与人工监督。</li>
+        <li><strong>责任锁在买方：</strong>严禁以“用的是第三方大模型/供应商”为由转移合规问责。</li>
+        <li><strong>新加坡时间表：</strong>MAS 2026 定稿指引设两道死线——2027.10.07（核心治理与 AI 清单）和 2028.10.07（全生命周期控制）。</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- Section 4: Anti-cases -->
+  <section class="section">
+    <div class="sec-head">
+      <h2>四、2025–2026 六大真实反面教训与行业刹车</h2>
+      <span>打破盲目自动化幻想</span>
+    </div>
+    <div class="anti-grid">
+      <div class="anti-card">
+        <strong>1. Cubist 编码 Agent 泄密诉讼 (2026.11)</strong>
+        <ul class="pt-list">
+          <li><strong>发生了什么：</strong>前研究员用 Claude Code/Codex 跨 14 个团队库将私有模型“语义蒸馏”成 Markdown 文档带走。</li>
+          <li><strong>教训：</strong>必须上线 Prompt 与摘要级全量审计，防止 AI 变成“合法泄密放大器”。</li>
+        </ul>
+      </div>
+      <div class="anti-card">
+        <strong>2. 高盛回收非工程 Claude Code (2026 底)</strong>
+        <ul class="pt-list">
+          <li><strong>发生了什么：</strong>强监管买方踩下刹车，收回前台交易员与银行家的无限制自主编码权限。</li>
+          <li><strong>教训：</strong>高自由度编程 Agent 应按岗位分级授权，核心权限留给专业工程师与技术 Strats。</li>
+        </ul>
+      </div>
+      <div class="anti-card">
+        <strong>3. 华尔街 AI Vishing 语音钓鱼 (2026.08)</strong>
+        <ul class="pt-list">
+          <li><strong>发生了什么：</strong>Point72、Citadel、Millennium、Two Sigma 遭高管声音克隆协同钓鱼攻击。</li>
+          <li><strong>教训：</strong>资金划转与关键指令必须建立带外多因素验证，不能仅凭语音或单通道放行。</li>
+        </ul>
+      </div>
+      <div class="anti-card">
+        <strong>4. Qraft QRFT 清盘 &amp; AI Alpha 衰减</strong>
+        <ul class="pt-list">
+          <li><strong>发生了什么：</strong>明星 AI ETF QRFT 于 2026.07 清盘；NBER 实证 AI 基金超额收益随工具普及衰减。</li>
+          <li><strong>教训：</strong>光靠“AI 概念”或公共工具已无超额壁垒，策略拥挤会迅速吃掉收益。</li>
+        </ul>
+      </div>
+      <div class="anti-card">
+        <strong>5. 认知投降陷阱 (Man Group + 沃顿 2026)</strong>
+        <ul class="pt-list">
+          <li><strong>发生了什么：</strong>沃顿实证一旦盲信错误 AI 输出，人类判断准确率暴跌，但主观自信度反而上升。</li>
+          <li><strong>教训：</strong>警惕研究员滑向“自动驾驶”，复核环节必须强制核验原始出处。</li>
+        </ul>
+      </div>
+      <div class="anti-card">
+        <strong>6. 95% POC 无 P&amp;L &amp; 40% 取消预警</strong>
+        <ul class="pt-list">
+          <li><strong>发生了什么：</strong>MIT 调研 95% 企业 GenAI 试点无实际利润贡献；Gartner 预警超 40% 早期 Agent 将因隐形失败取消。</li>
+          <li><strong>教训：</strong>先选高确定性、可量化验收的投研环节落地，别为了自动化而自动化。</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <div class="cta-bar">
+    <div>
+      <strong style="font-family:var(--serif);font-size:15px;">想按机构逐家查底库，还是直接精讲最强的 10 家标杆？</strong>
+      <div style="font-size:12.5px;color:var(--muted);">三张交互页共用同一套 123 家主数据底库，顶部导航随时互跳。</div>
+    </div>
+    <div style="display:flex;gap:8px;">
+      <a class="cta-btn" href="./index.html">打开 123 家三栏架构图 →</a>
+      <a class="cta-btn" href="./top10.html" style="background:var(--orange);">打开全球 Top 10 标杆深拆 →</a>
+    </div>
+  </div>
+</div>
+
+<script>
+const BP_DATA = {
+  n1: {
+    name: "① 目标与边界",
+    badge: "22家 · 18%（稀缺）",
+    tone: "",
+    practice: "长线公募与主权基金 100% 锁死“零自动下单权”，只让 AI 做研究与风控预警；买方老兵派新基金（Poesis 等）强制“人类逐笔签字”；仅少数科技派用自有资金跑无人在环全自动执行。",
+    firms: "NBIM、Poesis、Abundance、Standard Signal、Bridgewater AIA Labs",
+    tip: "管外部 LP 资金的团队，先把下单权硬锁死在人类审批，用 AI 卷研究深度与覆盖速度。"
+  },
+  n2: {
+    name: "② Harness · 运行框架",
+    badge: "45家 · 37%（高频标配）",
+    tone: "cool",
+    practice: "公司中台统一搭隔离沙盒、上下文编排、权限分级与全量审计（Prompt / 工具调用 / 输出全部留痕 5 年备查），防止跨 Pod 泄密与成本失控。",
+    firms: "Balyasny（BAMAgent）、Citadel、Point72、Millennium、NBIM",
+    tip: "别让研究员裸连公网 Chat 窗口，最小化也要配独立沙盒、只读权限与调用日志。"
+  },
+  n3: {
+    name: "③ AGENTS.md · 工作规则",
+    badge: "11家 · 9%（最稀缺）",
+    tone: "",
+    practice: "把投研流程写成显式规则文档——强制反向挑刺（Red-Teaming）、每个数字必须挂原文出处、禁止编造未核实订单/收入、研究结论与交易建议分层。",
+    firms: "Poesis（AI Clarity）、Bireme Capital、NBIM、Man Group",
+    tip: "成本最低、壁垒最高的杠杆——先用 1 页 AGENTS.md 把你们团队最核心的 5 条投研纪律写死。"
+  },
+  n4: {
+    name: "④ Skill · 可复用方法",
+    badge: "25家 · 20%（中频）",
+    tone: "mid",
+    practice: "把高频投研动作封装成可共享的 SKILL.md、Python 脚本、财报拆解模板与内部 Plugin Registry（如 NBIM 50–60 团队共享插件库，Man Group AlphaGPT 封装因子研究流）。",
+    firms: "NBIM、Man Group（AlphaGPT）、Poesis、Bireme Capital、Schroders",
+    tip: "把团队每周重复 3 次以上的活（财报速读、纪要提取、同行对比）优先做成标准 Skill。"
+  },
+  n5: {
+    name: "⑤ 投研知识与资料",
+    badge: "60家 · 49%（高频标配）",
+    tone: "cool",
+    practice: "不是简单扔进大文件夹做普通 RAG，而是建“语义层（Semantic Layer）＋ 结构化数据库（Snowflake/研报库）＋ 严格时点截断（Point-in-Time）”，杜绝未来函数污染。",
+    firms: "NBIM（MCP→Snowflake）、BlackRock、Bridgewater、Point72、Numerai",
+    tip: "资料整理的核心不是“越多越好”，而是按行业/公司/日期切干净，并标明原始来源。"
+  },
+  n6: {
+    name: "⑥ 大模型（大脑）",
+    badge: "23家 · 19%（中频）",
+    tone: "mid",
+    practice: "不绑定单一模型，中台做“多模型路由”——复杂推理与写代码派给旗舰推理模型（Claude / GPT / Gemini），大批量初筛与摘要派给低成本快模型，按任务动态切换。",
+    firms: "Balyasny、Millennium、NBIM、BlackRock、JPMAM",
+    tip: "把大模型当成“可随时替换的水电”，千万别把团队核心逻辑写死在某一家模型的界面里。"
+  },
+  n7: {
+    name: "⑦ 后训练调优",
+    badge: "19家 · 15%（稀缺）",
+    tone: "",
+    practice: "0 家主流长线公募从头自训基座模型；仅少数头部量化与宏观基金做防前瞻偏差微调（PiTLMs）或专有小模型校准，解决金融时间序列与口径对齐难题。",
+    firms: "Bridgewater（AIA Labs）、Point72、幻方量化、Standard Signal、Numerai",
+    tip: "中小团队前期别碰模型微调，把精力放在规则、资料和 Skill 上回报率高 10 倍。"
+  },
+  n8: {
+    name: "⑧ 工具与检查循环",
+    badge: "78家 · 63%（最拥挤）",
+    tone: "cool",
+    practice: "通过 MCP 协议直连权威数据商（FactSet / LSEG / Moody's / Daloopa / 船运 Vortexa & Kpler）与代码沙盒，让 Agent 自己写 Python 跑数、算完自检报错并重试。",
+    firms: "Citadel、Man Group、NBIM、Vortexa/Kpler MCP、Mercuria、Rogo/Hebbia",
+    tip: "直接复用现成 MCP 与成熟沙盒工具，别花半年时间自己重复造轮子写接口。"
+  },
+  n9: {
+    name: "⑨ 交付研究结果与证据",
+    badge: "39家 · 32%（高频标配）",
+    tone: "cool",
+    practice: "推行“句子/单元格级强制溯源”（点一下数字直接跳回原财报页码）＋“AI 审 AI”独立验真（主 Agent 写完，另一独立审计模型核对数字、逻辑与合规红线）。",
+    firms: "Citadel、Hebbia、Rogo、香港金管局/SFC（AI vs AI）、Poesis",
+    tip: "把“无原文出处禁止引用”设为交付硬门槛，能立刻砍掉 80% 以上的幻觉风险。"
+  },
+  n10: {
+    name: "⑩ 研究员复核与纠错（闭环回写）",
+    badge: "16家 · 13%（稀缺护城河）",
+    tone: "",
+    practice: "研究员复核纠错后不是改完就忘，而是把错题沉淀进历史评测集（Eval），定期用历史任务重测，反过来更新左边的 AGENTS.md / Skill 与右边工具。",
+    firms: "Balyasny、Bridgewater（AIA Labs）、Man Group、Poesis、RD-Agent-Quant",
+    tip: "每当 Agent 犯一次典型错误，顺手补一条规则或反例，半年后系统就会越用越懂你们团队。"
+  }
+};
+
+document.querySelectorAll(".arch-node").forEach(g => {
+  g.addEventListener("click", () => {
+    const d = BP_DATA[g.dataset.node];
+    if (!d) return;
+    document.querySelectorAll(".arch-node").forEach(x => x.classList.remove("active"));
+    g.classList.add("active");
+    document.getElementById("bp-name").textContent = d.name;
+    const badge = document.getElementById("bp-badge");
+    badge.textContent = d.badge;
+    badge.className = "bp-badge" + (d.tone ? " " + d.tone : "");
+    document.getElementById("bp-practice").textContent = d.practice;
+    document.getElementById("bp-firms").textContent = d.firms;
+    document.getElementById("bp-tip").textContent = d.tip;
+  });
+});
+
+document.querySelectorAll(".rbtn").forEach(b => b.addEventListener("click", () => {
+  document.querySelectorAll(".rbtn").forEach(x => x.classList.remove("active"));
+  document.querySelectorAll(".reg-pane").forEach(x => x.classList.remove("active"));
+  b.classList.add("active");
+  document.getElementById("reg-" + b.dataset.reg).classList.add("active");
+}));
+</script>
+</body>
+</html>
